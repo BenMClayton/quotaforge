@@ -633,6 +633,8 @@ def session_id_from_events(path: pathlib.Path) -> str | None:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if not isinstance(event, dict):
+            continue
         if event.get("type") == "thread.started":
             session_id = event.get("thread_id") or event.get("threadId")
             if isinstance(session_id, str) and SESSION_ID_RE.fullmatch(session_id):

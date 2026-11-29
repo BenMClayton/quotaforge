@@ -552,7 +552,7 @@ class ContinuationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             events = pathlib.Path(temporary) / "events.jsonl"
             events.write_text(
-                '{"type":"turn.started"}\n'
+                'null\n[]\n{"type":"turn.started"}\n'
                 f'{{"type":"thread.started","thread_id":"{session_id}"}}\n',
                 encoding="utf-8",
             )
