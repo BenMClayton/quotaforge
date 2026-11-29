@@ -245,6 +245,17 @@ class ManagedCheckoutTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows balloon notification test")
+    def test_balloon_launch_failure_does_not_fail_completed_cycle(self):
+        logger = mock.Mock()
+        with mock.patch.object(
+            quotaforge.subprocess, "Popen", side_effect=OSError("launch failed")
+        ):
+            with mock.patch.dict(quotaforge.os.environ, {"QUOTAFORGE_WEBHOOK_URL": ""}):
+                quotaforge.notify({"notifications": {}}, "Done", "Cycle complete", logger)
+
+        logger.write.assert_called_once_with("notification_failed", error="launch failed")
+
     def test_app_server_request_times_out_when_server_stays_silent(self):
         real_popen = subprocess.Popen
         processes = []

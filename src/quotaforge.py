@@ -443,22 +443,25 @@ class JsonLogger:
 def notify(config: dict[str, Any], title: str, message: str, logger: JsonLogger) -> None:
     notifications = config.get("notifications", {})
     if notifications.get("windowsBalloon", True) and os.name == "nt":
-        safe_title = title.replace("'", "''")[:63]
-        safe_message = message.replace("'", "''")[:255]
-        script = (
-            "Add-Type -AssemblyName System.Windows.Forms;"
-            "Add-Type -AssemblyName System.Drawing;"
-            "$n=New-Object System.Windows.Forms.NotifyIcon;"
-            "$n.Icon=[System.Drawing.SystemIcons]::Information;"
-            f"$n.BalloonTipTitle='{safe_title}';$n.BalloonTipText='{safe_message}';"
-            "$n.Visible=$true;$n.ShowBalloonTip(8000);Start-Sleep -Seconds 9;$n.Dispose()"
-        )
-        subprocess.Popen(
-            ["powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=hidden_process_flags(),
-        )
+        try:
+            safe_title = title.replace("'", "''")[:63]
+            safe_message = message.replace("'", "''")[:255]
+            script = (
+                "Add-Type -AssemblyName System.Windows.Forms;"
+                "Add-Type -AssemblyName System.Drawing;"
+                "$n=New-Object System.Windows.Forms.NotifyIcon;"
+                "$n.Icon=[System.Drawing.SystemIcons]::Information;"
+                f"$n.BalloonTipTitle='{safe_title}';$n.BalloonTipText='{safe_message}';"
+                "$n.Visible=$true;$n.ShowBalloonTip(8000);Start-Sleep -Seconds 9;$n.Dispose()"
+            )
+            subprocess.Popen(
+                ["powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=hidden_process_flags(),
+            )
+        except OSError as exc:
+            logger.write("notification_failed", error=str(exc))
     webhook = os.environ.get("QUOTAFORGE_WEBHOOK_URL") or notifications.get("webhookUrl")
     if webhook:
         try:
