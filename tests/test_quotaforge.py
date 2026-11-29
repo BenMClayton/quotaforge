@@ -301,6 +301,17 @@ class ManagedCheckoutTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    def test_balloon_truncation_keeps_escaped_quotes_intact(self):
+        title = "a" * 62 + "'"
+        message = "b" * 254 + "'"
+        with mock.patch.object(quotaforge.os, "name", "nt"):
+            with mock.patch.object(quotaforge.subprocess, "Popen") as popen:
+                quotaforge.notify({"notifications": {}}, title, message, mock.Mock())
+
+        script = popen.call_args.args[0][-1]
+        self.assertIn("$n.BalloonTipTitle='" + "a" * 62 + "''';", script)
+        self.assertIn("$n.BalloonTipText='" + "b" * 254 + "''';", script)
+
     def test_codex_process_is_stopped_if_session_persistence_fails(self):
         session_id = "0199a213-81c0-7800-8aa1-bbab2a035a53"
         process = mock.Mock()

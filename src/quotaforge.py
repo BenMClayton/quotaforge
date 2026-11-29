@@ -450,8 +450,8 @@ def notify(config: dict[str, Any], title: str, message: str, logger: JsonLogger)
     notifications = config.get("notifications", {})
     if notifications.get("windowsBalloon", True) and os.name == "nt":
         try:
-            safe_title = title.replace("'", "''")[:63]
-            safe_message = message.replace("'", "''")[:255]
+            safe_title = title[:63].replace("'", "''")
+            safe_message = message[:255].replace("'", "''")
             script = (
                 "Add-Type -AssemblyName System.Windows.Forms;"
                 "Add-Type -AssemblyName System.Drawing;"
