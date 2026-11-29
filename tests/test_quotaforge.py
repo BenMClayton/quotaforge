@@ -868,6 +868,48 @@ class ContinuationTests(unittest.TestCase):
 
 
 class FailedAttemptTests(unittest.TestCase):
+    def test_codex_result_cannot_replace_managed_commit_metadata(self):
+        repo = pathlib.Path("managed-repo")
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        revisions = iter(["base-sha", "preflight-sha", "actual-commit"])
+
+        def fake_git(_repo, *args, **_kwargs):
+            if args == ("branch", "--show-current"):
+                return "main"
+            if args in {("rev-parse", "HEAD"), ("rev-parse", "--short", "HEAD")}:
+                return next(revisions)
+            return ""
+
+        claimed = {
+            "title": "small fix",
+            "summary": "done",
+            "tests": "passed",
+            "noChange": False,
+            "repo": "Other/repo",
+            "runId": "other-run",
+            "commit": "other-commit",
+            "paths": ["other-path"],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            with (
+                mock.patch.object(quotaforge, "managed_checkout", return_value=repo),
+                mock.patch.object(quotaforge, "git", side_effect=fake_git),
+                mock.patch.object(quotaforge, "changed_paths", return_value=["src/file.py"]),
+                mock.patch.object(quotaforge, "run_codex_improvement", return_value=(claimed, None)),
+                mock.patch.object(quotaforge, "publish_attempt", side_effect=lambda *args: args[4]["result"]),
+            ):
+                result = quotaforge.improve_once(
+                    pathlib.Path(temporary), spec, {}, mock.Mock(), 0,
+                    time.monotonic() + 10, False,
+                )
+
+        self.assertEqual(result["repo"], spec.slug)
+        self.assertNotEqual(result["runId"], "other-run")
+        self.assertEqual(result["commit"], "actual-commit")
+        self.assertEqual(result["paths"], ["src/file.py"])
+
     def test_empty_checkout_reports_no_change_even_if_codex_claims_change(self):
         repo = pathlib.Path("managed-repo")
         spec = quotaforge.RepoSpec(
@@ -889,7 +931,10 @@ class FailedAttemptTests(unittest.TestCase):
                     with mock.patch.object(quotaforge, "changed_paths", return_value=[]):
                         with mock.patch.object(
                             quotaforge, "run_codex_improvement",
-                            return_value=({"noChange": False, "summary": "No files changed"}, None),
+                            return_value=({
+                                "noChange": False, "summary": "No files changed",
+                                "repo": "Other/repo", "runId": "other-run",
+                            }, None),
                         ):
                             result = quotaforge.improve_once(
                                 data_dir, spec, {}, mock.Mock(), 0,
@@ -899,6 +944,8 @@ class FailedAttemptTests(unittest.TestCase):
             self.assertIsNone(quotaforge.load_continuation(data_dir, spec))
 
         self.assertTrue(result["noChange"])
+        self.assertEqual(result["repo"], spec.slug)
+        self.assertNotEqual(result["runId"], "other-run")
         git_mock.assert_any_call(repo, "reset", "--hard", "base-sha")
         self.assertFalse(any(call.args[1] == "add" for call in git_mock.call_args_list))
 

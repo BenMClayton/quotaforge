@@ -962,7 +962,7 @@ def improve_once(
             runId=continuation["runId"],
             summary=result.get("summary", ""),
         )
-        return {"repo": spec.slug, "runId": continuation["runId"], **result, "noChange": True}
+        return {**result, "repo": spec.slug, "runId": continuation["runId"], "noChange": True}
     unsafe = [path for path in paths if SENSITIVE_NAMES.search(path)]
     if unsafe:
         abandon_attempt(repo, data_dir, spec, continuation)
@@ -973,11 +973,11 @@ def improve_once(
     git(repo, "commit", "-m", f"fix(quotaforge): {title}")
     commit = git(repo, "rev-parse", "--short", "HEAD")
     completed = {
+        **result,
         "repo": spec.slug,
         "runId": continuation["runId"],
         "commit": commit,
         "paths": paths,
-        **result,
     }
     continuation["phase"] = "ready_to_push"
     continuation["sessionId"] = session_id or continuation.get("sessionId")
