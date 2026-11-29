@@ -117,6 +117,19 @@ class SensitivePathTests(unittest.TestCase):
     def test_allows_normal_source_paths(self):
         self.assertIsNone(quotaforge.SENSITIVE_NAMES.search("src/config.py"))
 
+    def test_finds_sensitive_file_inside_untracked_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = pathlib.Path(temporary)
+            subprocess.run(["git", "init", str(repo)], check=True, capture_output=True)
+            nested = repo / "new-folder" / ".env"
+            nested.parent.mkdir()
+            nested.write_text("placeholder\n", encoding="utf-8")
+
+            paths = quotaforge.changed_paths(repo)
+
+        self.assertIn("new-folder/.env", paths)
+        self.assertTrue(any(quotaforge.SENSITIVE_NAMES.search(path) for path in paths))
+
 
 class BackgroundProcessTests(unittest.TestCase):
     def test_child_processes_use_no_console_flag_on_windows(self):

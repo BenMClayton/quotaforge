@@ -706,7 +706,9 @@ def run_codex_improvement(
 
 
 def changed_paths(repo: pathlib.Path) -> list[str]:
-    output = git(repo, "status", "--porcelain=v1", "-z")
+    # List files inside untracked directories so the sensitive-path check sees
+    # files such as new-folder/.env before `git add --all` stages them.
+    output = git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     if not output:
         return []
     paths: list[str] = []
