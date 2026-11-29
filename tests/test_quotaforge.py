@@ -245,6 +245,31 @@ class ManagedCheckoutTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    def test_codex_process_is_stopped_if_session_persistence_fails(self):
+        session_id = "0199a213-81c0-7800-8aa1-bbab2a035a53"
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        with mock.patch.object(quotaforge, "codex_exec_args", return_value=["codex"]):
+            with mock.patch.object(quotaforge.subprocess, "Popen", return_value=process):
+                with mock.patch.object(
+                    quotaforge, "session_id_from_events", return_value=session_id
+                ):
+                    with mock.patch.object(quotaforge, "terminate_process") as terminate:
+                        with self.assertRaisesRegex(OSError, "persistence failed"):
+                            quotaforge.run_codex_improvement(
+                                pathlib.Path("repo"),
+                                {},
+                                "run-1",
+                                0,
+                                time.monotonic() + 10,
+                                on_session_started=mock.Mock(
+                                    side_effect=OSError("persistence failed")
+                                ),
+                            )
+
+        terminate.assert_called_once_with(process)
+
     @unittest.skipUnless(sys.platform == "win32", "Windows balloon notification test")
     def test_balloon_launch_failure_does_not_fail_completed_cycle(self):
         logger = mock.Mock()

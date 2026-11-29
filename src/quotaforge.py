@@ -713,20 +713,24 @@ def run_codex_improvement(
                 shell=False,
                 creationflags=hidden_process_flags(),
             )
-            while proc.poll() is None:
-                if discovered_session is None:
-                    discovered_session = session_id_from_events(events)
-                    if discovered_session and on_session_started:
-                        on_session_started(discovered_session)
-                if time.monotonic() >= hard_deadline:
-                    paused_reason = "Cycle deadline reached."
+            try:
+                while proc.poll() is None:
+                    if discovered_session is None:
+                        discovered_session = session_id_from_events(events)
+                        if discovered_session and on_session_started:
+                            on_session_started(discovered_session)
+                    if time.monotonic() >= hard_deadline:
+                        paused_reason = "Cycle deadline reached."
+                        terminate_process(proc)
+                        break
+                    if idle_minutes() < minimum_idle:
+                        paused_reason = "User activity detected."
+                        terminate_process(proc)
+                        break
+                    time.sleep(2)
+            finally:
+                if proc.poll() is None:
                     terminate_process(proc)
-                    break
-                if idle_minutes() < minimum_idle:
-                    paused_reason = "User activity detected."
-                    terminate_process(proc)
-                    break
-                time.sleep(2)
 
         final_session = session_id_from_events(events) or discovered_session
         if final_session != discovered_session and final_session and on_session_started:
