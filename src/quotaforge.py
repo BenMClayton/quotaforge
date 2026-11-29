@@ -118,6 +118,8 @@ def normalize_github_url(raw: str) -> RepoSpec:
     if not GITHUB_RE.fullmatch(path):
         raise QuotaForgeError(f"Expected https://github.com/OWNER/REPO[.git]: {raw}")
     owner, repo = path.split("/", 1)
+    if owner in {".", ".."} or repo in {".", ".."}:
+        raise QuotaForgeError(f"Expected https://github.com/OWNER/REPO[.git]: {raw}")
     canonical = f"https://github.com/{owner}/{repo}.git"
     return RepoSpec(canonical, owner, repo, None)
 

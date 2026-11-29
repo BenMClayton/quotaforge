@@ -43,6 +43,16 @@ class UrlTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
                 quotaforge.normalize_github_url(value)
 
+    def test_rejects_dot_path_components(self):
+        for value in [
+            "https://github.com/./repo",
+            "https://github.com/../repo",
+            "https://github.com/owner/.",
+            "https://github.com/owner/..",
+        ]:
+            with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
+                quotaforge.normalize_github_url(value)
+
 
 class WindowTests(unittest.TestCase):
     def plan(self, windows, now):
