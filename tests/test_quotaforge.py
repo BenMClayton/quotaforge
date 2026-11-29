@@ -26,6 +26,15 @@ class ConfigTests(unittest.TestCase):
                 quotaforge.load_config(config_path)
 
 
+class StateTests(unittest.TestCase):
+    def test_invalid_utf8_state_is_reset(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state_path = pathlib.Path(temporary) / "state.json"
+            state_path.write_bytes(b"\xff")
+
+            self.assertEqual(quotaforge.load_state(state_path), {})
+
+
 class UrlTests(unittest.TestCase):
     def test_normalizes_exact_github_url(self):
         value = quotaforge.normalize_github_url("https://github.com/Owner/repo")
