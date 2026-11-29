@@ -115,6 +115,8 @@ class WindowTests(unittest.TestCase):
             ("resetsAt", "not-a-timestamp"),
             ("resetsAt", float("inf")),
             ("windowDurationMins", "not-a-duration"),
+            ("windowDurationMins", 0),
+            ("windowDurationMins", -1),
         ):
             with self.subTest(field=field, invalid=invalid):
                 window = {
