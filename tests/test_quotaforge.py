@@ -210,6 +210,33 @@ class SensitivePathTests(unittest.TestCase):
 
 
 class ManagedCheckoutTests(unittest.TestCase):
+    def test_rejects_clean_branch_with_local_commits_ahead_of_origin(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            repo = data_dir / "repos" / "Owner" / "repo"
+            (repo / ".git").mkdir(parents=True)
+
+            def fake_git(_repo, *args, **_kwargs):
+                if args in {
+                    ("remote", "get-url", "origin"),
+                    ("remote", "get-url", "--push", "origin"),
+                }:
+                    return spec.url
+                if args == ("branch", "--show-current"):
+                    return "main"
+                if args == ("rev-parse", "HEAD"):
+                    return "local-commit"
+                if args == ("rev-parse", "refs/remotes/origin/main"):
+                    return "remote-commit"
+                return ""
+
+            with mock.patch.object(quotaforge, "git", side_effect=fake_git):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "local commits"):
+                    quotaforge.managed_checkout(data_dir, spec, mock.Mock())
+
     def test_update_uses_verified_origin_instead_of_configured_upstream(self):
         spec = quotaforge.RepoSpec(
             "https://github.com/Owner/repo.git", "Owner", "repo", None

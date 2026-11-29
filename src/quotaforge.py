@@ -572,6 +572,13 @@ def managed_checkout(
     if not current_branch:
         raise QuotaForgeError(f"Detached HEAD is not supported for {spec.slug}.")
     git(repo, "merge", "--ff-only", f"refs/remotes/origin/{current_branch}", timeout=300)
+    if git(repo, "rev-parse", "HEAD") != git(
+        repo, "rev-parse", f"refs/remotes/origin/{current_branch}"
+    ):
+        raise QuotaForgeError(
+            f"Managed branch has local commits absent from origin/{current_branch}; "
+            f"refusing to proceed for {spec.slug}."
+        )
     return repo
 
 
