@@ -595,6 +595,40 @@ class ContinuationTests(unittest.TestCase):
 
 
 class FailedAttemptTests(unittest.TestCase):
+    def test_empty_checkout_reports_no_change_even_if_codex_claims_change(self):
+        repo = pathlib.Path("managed-repo")
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        revisions = iter(["base-sha", "preflight-sha"])
+
+        def fake_git(_repo, *args, **_kwargs):
+            if args == ("branch", "--show-current"):
+                return "master"
+            if args == ("rev-parse", "HEAD"):
+                return next(revisions)
+            return ""
+
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            with mock.patch.object(quotaforge, "managed_checkout", return_value=repo):
+                with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
+                    with mock.patch.object(quotaforge, "changed_paths", return_value=[]):
+                        with mock.patch.object(
+                            quotaforge, "run_codex_improvement",
+                            return_value=({"noChange": False, "summary": "No files changed"}, None),
+                        ):
+                            result = quotaforge.improve_once(
+                                data_dir, spec, {}, mock.Mock(), 0,
+                                time.monotonic() + 10, False,
+                            )
+
+            self.assertIsNone(quotaforge.load_continuation(data_dir, spec))
+
+        self.assertTrue(result["noChange"])
+        git_mock.assert_any_call(repo, "reset", "--hard", "base-sha")
+        self.assertFalse(any(call.args[1] == "add" for call in git_mock.call_args_list))
+
     def test_failed_codex_run_removes_local_preflight_and_changes(self):
         repo = pathlib.Path("managed-repo")
         spec = quotaforge.RepoSpec(

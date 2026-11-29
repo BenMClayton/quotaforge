@@ -913,7 +913,7 @@ def improve_once(
             runId=continuation["runId"],
             summary=result.get("summary", ""),
         )
-        return {"repo": spec.slug, "runId": continuation["runId"], "noChange": True, **result}
+        return {"repo": spec.slug, "runId": continuation["runId"], **result, "noChange": True}
     unsafe = [path for path in paths if SENSITIVE_NAMES.search(path)]
     if unsafe:
         abandon_attempt(repo, data_dir, spec, continuation)
