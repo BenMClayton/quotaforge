@@ -540,6 +540,11 @@ def managed_checkout(
     remote = normalize_github_url(git(repo, "remote", "get-url", "origin"))
     if remote.url.lower() != spec.url.lower():
         raise QuotaForgeError(f"Remote changed for {spec.slug}; expected {spec.url}, found {remote.url}")
+    push_remote = normalize_github_url(git(repo, "remote", "get-url", "--push", "origin"))
+    if push_remote.url.lower() != spec.url.lower():
+        raise QuotaForgeError(
+            f"Push remote changed for {spec.slug}; expected {spec.url}, found {push_remote.url}"
+        )
     if continuation:
         current_branch = git(repo, "branch", "--show-current")
         if current_branch != continuation["workBranch"]:

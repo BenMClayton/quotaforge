@@ -201,7 +201,10 @@ class ManagedCheckoutTests(unittest.TestCase):
             (repo / ".git").mkdir(parents=True)
 
             def fake_git(_repo, *args, **_kwargs):
-                if args == ("remote", "get-url", "origin"):
+                if args in {
+                    ("remote", "get-url", "origin"),
+                    ("remote", "get-url", "--push", "origin"),
+                }:
                     return spec.url
                 if args == ("branch", "--show-current"):
                     return "main"
@@ -217,6 +220,28 @@ class ManagedCheckoutTests(unittest.TestCase):
             repo, "merge", "--ff-only", "refs/remotes/origin/main", timeout=300
         )
         self.assertFalse(any(call.args[1] == "pull" for call in git_mock.call_args_list))
+
+    def test_rejects_origin_with_different_push_url(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            repo = data_dir / "repos" / "Owner" / "repo"
+            (repo / ".git").mkdir(parents=True)
+
+            def fake_git(_repo, *args, **_kwargs):
+                if args == ("remote", "get-url", "origin"):
+                    return spec.url
+                if args == ("remote", "get-url", "--push", "origin"):
+                    return "https://github.com/Other/repo.git"
+                self.fail(f"Unexpected Git command: {args}")
+
+            with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Push remote changed"):
+                    quotaforge.managed_checkout(data_dir, spec, mock.Mock())
+
+        self.assertFalse(any(call.args[1] == "fetch" for call in git_mock.call_args_list))
 
 
 class BackgroundProcessTests(unittest.TestCase):
