@@ -150,6 +150,26 @@ class SensitivePathTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    def test_app_server_request_times_out_when_server_stays_silent(self):
+        real_popen = subprocess.Popen
+        processes = []
+
+        def silent_server(_args, **kwargs):
+            proc = real_popen(
+                [sys.executable, "-c", "import time; time.sleep(60)"], **kwargs
+            )
+            processes.append(proc)
+            return proc
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(quotaforge.subprocess, "Popen", side_effect=silent_server):
+                started = time.monotonic()
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Timed out"):
+                    quotaforge.app_server_request("account/rateLimits/read", timeout=0.2)
+
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertIsNotNone(processes[0].poll())
+
     def test_child_processes_use_no_console_flag_on_windows(self):
         expected = (
             getattr(quotaforge.subprocess, "CREATE_NO_WINDOW", 0)

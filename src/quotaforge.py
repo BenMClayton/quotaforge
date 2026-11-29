@@ -9,11 +9,13 @@ import datetime as dt
 import json
 import os
 import pathlib
+import queue
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import urllib.parse
@@ -232,7 +234,9 @@ def codex_runtime_info() -> tuple[str, str]:
     return executable, version
 
 
-def app_server_request(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+def app_server_request(
+    method: str, params: dict[str, Any] | None = None, timeout: float = 20
+) -> dict[str, Any]:
     codex = command_path("codex")
     proc = subprocess.Popen(
         [codex, "app-server"],
@@ -261,10 +265,23 @@ def app_server_request(method: str, params: dict[str, Any] | None = None) -> dic
         for message in messages:
             proc.stdin.write(json.dumps(message, separators=(",", ":")) + "\n")
             proc.stdin.flush()
-        deadline = time.monotonic() + 20
-        while time.monotonic() < deadline:
-            line = proc.stdout.readline()
-            if not line:
+        responses: queue.Queue[str | None] = queue.Queue()
+
+        def read_responses() -> None:
+            for line in proc.stdout:
+                responses.put(line)
+            responses.put(None)
+
+        threading.Thread(target=read_responses, daemon=True).start()
+        deadline = time.monotonic() + timeout
+        while True:
+            if time.monotonic() >= deadline:
+                break
+            try:
+                line = responses.get(timeout=max(0, deadline - time.monotonic()))
+            except queue.Empty:
+                break
+            if line is None:
                 break
             try:
                 payload = json.loads(line)
@@ -277,8 +294,6 @@ def app_server_request(method: str, params: dict[str, Any] | None = None) -> dic
                 if not isinstance(result, dict):
                     raise QuotaForgeError("Codex app-server returned an invalid result.")
                 return result
-        stderr = proc.stderr.read()[-2000:] if proc.stderr else ""
-        raise QuotaForgeError(f"Timed out reading Codex app-server. {stderr}")
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -286,6 +301,9 @@ def app_server_request(method: str, params: dict[str, Any] | None = None) -> dic
                 proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                proc.wait()
+    stderr = proc.stderr.read()[-2000:] if proc.stderr else ""
+    raise QuotaForgeError(f"Timed out reading Codex app-server. {stderr}")
 
 
 def read_windows() -> tuple[dict[str, Any], list[Window]]:
