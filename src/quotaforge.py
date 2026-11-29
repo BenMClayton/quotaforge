@@ -99,6 +99,8 @@ def load_config(path: pathlib.Path) -> dict[str, Any]:
         config = json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError as exc:
         raise QuotaForgeError(f"Config not found: {path}. Run install.ps1 first.") from exc
+    except UnicodeDecodeError as exc:
+        raise QuotaForgeError(f"Config is not valid UTF-8: {path}") from exc
     except json.JSONDecodeError as exc:
         raise QuotaForgeError(f"Invalid JSON in {path}: {exc}") from exc
     if not isinstance(config, dict):

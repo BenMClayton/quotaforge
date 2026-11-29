@@ -16,6 +16,16 @@ sys.modules[SPEC.name] = quotaforge
 SPEC.loader.exec_module(quotaforge)
 
 
+class ConfigTests(unittest.TestCase):
+    def test_invalid_utf8_config_reports_a_quota_forge_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config_path = pathlib.Path(temporary) / "config.json"
+            config_path.write_bytes(b"\xff")
+
+            with self.assertRaisesRegex(quotaforge.QuotaForgeError, "not valid UTF-8"):
+                quotaforge.load_config(config_path)
+
+
 class UrlTests(unittest.TestCase):
     def test_normalizes_exact_github_url(self):
         value = quotaforge.normalize_github_url("https://github.com/Owner/repo")
