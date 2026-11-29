@@ -778,6 +778,8 @@ def publish_attempt(
     result = continuation.get("result")
     if not isinstance(result, dict) or not result.get("commit"):
         raise QuotaForgeError(f"Completed continuation state is invalid for {spec.slug}.")
+    if git(repo, "rev-parse", "HEAD") != git(repo, "rev-parse", "--verify", result["commit"]):
+        raise QuotaForgeError(f"Completed continuation history changed for {spec.slug}.")
     if config.get("behavior", {}).get("push", True):
         git(
             repo,
