@@ -758,6 +758,8 @@ def run_codex_improvement(
             result = json.loads(output.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise QuotaForgeError(f"Codex returned no valid structured result: {exc}") from exc
+        if not isinstance(result, dict):
+            raise QuotaForgeError("Codex structured result must be a JSON object.")
         return result, discovered_session
 
 

@@ -301,6 +301,27 @@ class ManagedCheckoutTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    def test_codex_rejects_non_object_structured_result(self):
+        process = mock.Mock()
+        process.poll.return_value = 0
+        process.returncode = 0
+
+        def write_invalid_result(args, **_kwargs):
+            output = pathlib.Path(args[args.index("--output-last-message") + 1])
+            output.write_text("[]", encoding="utf-8")
+            return process
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(
+                quotaforge.subprocess, "Popen", side_effect=write_invalid_result
+            ):
+                with self.assertRaisesRegex(
+                    quotaforge.QuotaForgeError, "must be a JSON object"
+                ):
+                    quotaforge.run_codex_improvement(
+                        pathlib.Path("repo"), {}, "run-1", 0, time.monotonic() + 10
+                    )
+
     def test_balloon_truncation_keeps_escaped_quotes_intact(self):
         title = "a" * 62 + "'"
         message = "b" * 254 + "'"
