@@ -281,6 +281,7 @@ class SensitivePathTests(unittest.TestCase):
             "nested/.envrc", "keys/private.pem", "keys/signing.p8",
             "auth.json", "secrets/token.txt", "credentials/profile.json",
             ".npmrc", "packages/client/.npmrc", ".netrc", "nested/.netrc",
+            ".git-credentials", "nested/.git-credentials",
             ".ssh/id_rsa", ".ssh/id_dsa", ".ssh/id_ecdsa", ".ssh/id_ed25519",
         ]:
             with self.subTest(value=value):
