@@ -95,6 +95,26 @@ class BranchConfigTests(unittest.TestCase):
 
 
 class WindowTests(unittest.TestCase):
+    def test_rejects_malformed_quota_window_timing(self):
+        for field, invalid in (
+            ("resetsAt", "not-a-timestamp"),
+            ("resetsAt", float("inf")),
+            ("windowDurationMins", "not-a-duration"),
+        ):
+            with self.subTest(field=field, invalid=invalid):
+                window = {
+                    "usedPercent": 10,
+                    "resetsAt": 2_000_000_000,
+                    "windowDurationMins": 300,
+                }
+                window[field] = invalid
+                payload = {"rateLimitsByLimitId": {"codex": {"primary": window}}}
+                with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
+                    with self.assertRaisesRegex(
+                        quotaforge.QuotaForgeError, "invalid quota window timing"
+                    ):
+                        quotaforge.read_windows()
+
     def test_rejects_invalid_quota_usage_before_pacing(self):
         for used_percent in (-1, 101, "NaN", "Infinity"):
             with self.subTest(used_percent=used_percent):

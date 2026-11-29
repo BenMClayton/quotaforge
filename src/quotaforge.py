@@ -339,12 +339,17 @@ def read_windows() -> tuple[dict[str, Any], list[Window]]:
                 raise QuotaForgeError("Codex returned an invalid quota usage percentage.") from exc
             if not math.isfinite(used_percent) or not 0 <= used_percent <= 100:
                 raise QuotaForgeError("Codex returned an invalid quota usage percentage.")
+            try:
+                resets_at = int(value["resetsAt"])
+                duration_minutes = int(value.get("windowDurationMins") or 0)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise QuotaForgeError("Codex returned invalid quota window timing.") from exc
             windows.append(
                 Window(
                     f"{limit_id}:{bucket}",
                     used_percent,
-                    int(value["resetsAt"]),
-                    int(value.get("windowDurationMins") or 0),
+                    resets_at,
+                    duration_minutes,
                 )
             )
     if not windows:
