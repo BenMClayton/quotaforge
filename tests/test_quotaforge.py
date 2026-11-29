@@ -403,6 +403,27 @@ class BackgroundProcessTests(unittest.TestCase):
                         pathlib.Path("repo"), {}, "run-1", 0, time.monotonic() + 10
                     )
 
+    def test_codex_invalid_utf8_result_reports_a_quota_forge_error(self):
+        process = mock.Mock()
+        process.poll.return_value = 0
+        process.returncode = 0
+
+        def write_invalid_result(args, **_kwargs):
+            output = pathlib.Path(args[args.index("--output-last-message") + 1])
+            output.write_bytes(b"\xff")
+            return process
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(
+                quotaforge.subprocess, "Popen", side_effect=write_invalid_result
+            ):
+                with self.assertRaisesRegex(
+                    quotaforge.QuotaForgeError, "no valid structured result"
+                ):
+                    quotaforge.run_codex_improvement(
+                        pathlib.Path("repo"), {}, "run-1", 0, time.monotonic() + 10
+                    )
+
     def test_balloon_truncation_keeps_escaped_quotes_intact(self):
         title = "a" * 62 + "'"
         message = "b" * 254 + "'"
