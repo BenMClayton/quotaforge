@@ -267,6 +267,7 @@ class SensitivePathTests(unittest.TestCase):
             ".env", ".env.local", ".env/settings", "keys/private.pem",
             "auth.json", "secrets/token.txt", "credentials/profile.json",
             ".npmrc", "packages/client/.npmrc", ".netrc", "nested/.netrc",
+            ".ssh/id_rsa", ".ssh/id_dsa", ".ssh/id_ecdsa", ".ssh/id_ed25519",
         ]:
             with self.subTest(value=value):
                 self.assertIsNotNone(quotaforge.SENSITIVE_NAMES.search(value))
