@@ -95,6 +95,12 @@ class BranchConfigTests(unittest.TestCase):
 
 
 class WindowTests(unittest.TestCase):
+    def test_rejects_non_object_quota_limits(self):
+        payload = {"rateLimitsByLimitId": ["unexpected"]}
+        with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
+            with self.assertRaisesRegex(quotaforge.QuotaForgeError, "invalid quota limits"):
+                quotaforge.read_windows()
+
     def test_rejects_malformed_quota_window_timing(self):
         for field, invalid in (
             ("resetsAt", "not-a-timestamp"),

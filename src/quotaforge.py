@@ -323,6 +323,8 @@ def read_windows() -> tuple[dict[str, Any], list[Window]]:
     raw_limits = payload.get("rateLimitsByLimitId") or {}
     if not raw_limits and payload.get("rateLimits"):
         raw_limits = {"codex": payload["rateLimits"]}
+    if not isinstance(raw_limits, dict):
+        raise QuotaForgeError("Codex returned invalid quota limits; failing closed.")
     windows: list[Window] = []
     for limit_id, limit in raw_limits.items():
         if not isinstance(limit, dict):
