@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force -Path $configDirectory | Out-Null
 if (-not (Test-Path -LiteralPath $ConfigPath)) {
     $config = Get-Content -LiteralPath $example -Raw | ConvertFrom-Json
     $origin = (& git -C $projectRoot remote get-url origin 2>$null)
-    if ($LASTEXITCODE -eq 0 -and $origin -match '^https://github\.com/[^/]+/[^/]+(?:\.git)?$') {
+    if ($LASTEXITCODE -eq 0 -and $origin -match '^https://github\.com/[^/?#]+/[^/?#]+(?:\.git)?$') {
         $config.whitelist[0].url = $origin.Trim()
         $config.whitelist[0].enabled = [bool]$EnableOrigin
     }
