@@ -465,8 +465,11 @@ def notify(config: dict[str, Any], title: str, message: str, logger: JsonLogger)
             logger.write("notification_failed", error=str(exc))
 
 
-def git(repo: pathlib.Path, *args: str, check: bool = True, timeout: int = 120) -> str:
-    return run([command_path("git"), *args], cwd=repo, check=check, timeout=timeout).stdout.strip()
+def git(
+    repo: pathlib.Path, *args: str, check: bool = True, timeout: int = 120, raw: bool = False
+) -> str:
+    output = run([command_path("git"), *args], cwd=repo, check=check, timeout=timeout).stdout
+    return output if raw else output.strip()
 
 
 def continuation_file(data_dir: pathlib.Path, spec: RepoSpec) -> pathlib.Path:
@@ -727,7 +730,7 @@ def changed_paths(repo: pathlib.Path) -> list[str]:
     # List files inside untracked directories so the sensitive-path check sees
     # files such as new-folder/.env before `git add --all` stages them.
     # In -z output, renames and copies have a second, unprefixed source path.
-    output = git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    output = git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all", raw=True)
     if not output:
         return []
     paths: list[str] = []

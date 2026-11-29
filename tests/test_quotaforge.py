@@ -119,6 +119,15 @@ class WindowTests(unittest.TestCase):
 
 
 class SensitivePathTests(unittest.TestCase):
+    def test_unstaged_sensitive_path_keeps_porcelain_status_prefix(self):
+        status = subprocess.CompletedProcess([], 0, " M .env\0", "")
+        with mock.patch.object(quotaforge, "command_path", return_value="git"):
+            with mock.patch.object(quotaforge, "run", return_value=status):
+                paths = quotaforge.changed_paths(pathlib.Path("repo"))
+
+        self.assertEqual(paths, [".env"])
+        self.assertIsNotNone(quotaforge.SENSITIVE_NAMES.search(paths[0]))
+
     def test_rename_checks_sensitive_source_path(self):
         status = "R  public.txt\0.env\0?? ordinary.py\0"
         with mock.patch.object(quotaforge, "git", return_value=status):
