@@ -645,20 +645,20 @@ the required JSON with a short title, useful summary, tests run/results, and noC
 
 def session_id_from_events(path: pathlib.Path) -> str | None:
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        with path.open(encoding="utf-8", errors="replace") as events:
+            for line in events:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(event, dict):
+                    continue
+                if event.get("type") == "thread.started":
+                    session_id = event.get("thread_id") or event.get("threadId")
+                    if isinstance(session_id, str) and SESSION_ID_RE.fullmatch(session_id):
+                        return session_id
     except FileNotFoundError:
         return None
-    for line in lines:
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(event, dict):
-            continue
-        if event.get("type") == "thread.started":
-            session_id = event.get("thread_id") or event.get("threadId")
-            if isinstance(session_id, str) and SESSION_ID_RE.fullmatch(session_id):
-                return session_id
     return None
 
 
