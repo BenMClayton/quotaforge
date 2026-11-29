@@ -54,6 +54,17 @@ class UrlTests(unittest.TestCase):
                 quotaforge.normalize_github_url(value)
 
 
+class BranchConfigTests(unittest.TestCase):
+    def test_rejects_branch_that_git_would_parse_as_an_option(self):
+        config = {
+            "whitelist": [
+                {"url": "https://github.com/Owner/repo", "enabled": True, "branch": "--help"}
+            ]
+        }
+        with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Unsafe branch name"):
+            quotaforge.enabled_repos(config)
+
+
 class WindowTests(unittest.TestCase):
     def plan(self, windows, now):
         return quotaforge.build_pacing_plan(

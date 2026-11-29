@@ -131,7 +131,10 @@ def enabled_repos(config: dict[str, Any]) -> list[RepoSpec]:
             continue
         spec = normalize_github_url(str(entry.get("url", "")))
         branch = entry.get("branch")
-        if branch is not None and not re.fullmatch(r"[A-Za-z0-9._/-]+", str(branch)):
+        if branch is not None and (
+            str(branch).startswith("-")
+            or not re.fullmatch(r"[A-Za-z0-9._/-]+", str(branch))
+        ):
             raise QuotaForgeError(f"Unsafe branch name for {spec.slug}: {branch}")
         results.append(RepoSpec(spec.url, spec.owner, spec.repo, str(branch) if branch else None))
     return results
