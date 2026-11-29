@@ -301,6 +301,36 @@ class ContinuationTests(unittest.TestCase):
 
         self.assertFalse(any(call.args[1] == "push" for call in git_mock.call_args_list))
 
+    def test_ready_continuation_refuses_to_publish_dirty_checkout(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        continuation = {
+            "targetBranch": "master",
+            "workBranch": "quotaforge/wip/test",
+            "result": {"commit": "saved-commit"},
+        }
+
+        def fake_git(_repo, *args, **_kwargs):
+            if args in {("rev-parse", "HEAD"), ("rev-parse", "--verify", "saved-commit")}:
+                return "saved-commit"
+            if args == ("status", "--porcelain"):
+                return " M README.md"
+            self.fail(f"Unexpected Git command: {args}")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "checkout is dirty"):
+                    quotaforge.publish_attempt(
+                        pathlib.Path(temporary),
+                        pathlib.Path(temporary),
+                        spec,
+                        {"behavior": {"push": True}},
+                        continuation,
+                    )
+
+        self.assertFalse(any(call.args[1] == "push" for call in git_mock.call_args_list))
+
     def test_extracts_session_id_from_json_events(self):
         session_id = "0199a213-81c0-7800-8aa1-bbab2a035a53"
         with tempfile.TemporaryDirectory() as temporary:

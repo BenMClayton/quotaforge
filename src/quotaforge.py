@@ -780,6 +780,8 @@ def publish_attempt(
         raise QuotaForgeError(f"Completed continuation state is invalid for {spec.slug}.")
     if git(repo, "rev-parse", "HEAD") != git(repo, "rev-parse", "--verify", result["commit"]):
         raise QuotaForgeError(f"Completed continuation history changed for {spec.slug}.")
+    if git(repo, "status", "--porcelain"):
+        raise QuotaForgeError(f"Completed continuation checkout is dirty for {spec.slug}.")
     if config.get("behavior", {}).get("push", True):
         git(
             repo,
