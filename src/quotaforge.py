@@ -715,6 +715,7 @@ def terminate_process(proc: subprocess.Popen[str]) -> None:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:
         proc.kill()
+        proc.wait()
 
 
 def run_codex_improvement(

@@ -370,6 +370,16 @@ class ManagedCheckoutTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    def test_forced_codex_termination_waits_for_process_exit(self):
+        proc = mock.Mock()
+        proc.wait.side_effect = [subprocess.TimeoutExpired("codex", 5), 0]
+
+        quotaforge.terminate_process(proc)
+
+        proc.terminate.assert_called_once_with()
+        proc.kill.assert_called_once_with()
+        self.assertEqual(proc.wait.call_count, 2)
+
     def test_codex_rejects_non_object_structured_result(self):
         process = mock.Mock()
         process.poll.return_value = 0
