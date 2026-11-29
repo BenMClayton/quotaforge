@@ -7,6 +7,7 @@ import argparse
 import ctypes
 import datetime as dt
 import json
+import math
 import os
 import pathlib
 import queue
@@ -332,10 +333,16 @@ def read_windows() -> tuple[dict[str, Any], list[Window]]:
                 continue
             if value.get("usedPercent") is None or value.get("resetsAt") is None:
                 continue
+            try:
+                used_percent = float(value["usedPercent"])
+            except (TypeError, ValueError) as exc:
+                raise QuotaForgeError("Codex returned an invalid quota usage percentage.") from exc
+            if not math.isfinite(used_percent) or not 0 <= used_percent <= 100:
+                raise QuotaForgeError("Codex returned an invalid quota usage percentage.")
             windows.append(
                 Window(
                     f"{limit_id}:{bucket}",
-                    float(value["usedPercent"]),
+                    used_percent,
                     int(value["resetsAt"]),
                     int(value.get("windowDurationMins") or 0),
                 )

@@ -95,6 +95,26 @@ class BranchConfigTests(unittest.TestCase):
 
 
 class WindowTests(unittest.TestCase):
+    def test_rejects_invalid_quota_usage_before_pacing(self):
+        for used_percent in (-1, 101, "NaN", "Infinity"):
+            with self.subTest(used_percent=used_percent):
+                payload = {
+                    "rateLimitsByLimitId": {
+                        "codex": {
+                            "primary": {
+                                "usedPercent": used_percent,
+                                "resetsAt": 2_000_000_000,
+                                "windowDurationMins": 300,
+                            }
+                        }
+                    }
+                }
+                with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
+                    with self.assertRaisesRegex(
+                        quotaforge.QuotaForgeError, "invalid quota usage percentage"
+                    ):
+                        quotaforge.read_windows()
+
     def plan(self, windows, now):
         return quotaforge.build_pacing_plan(
             windows,
