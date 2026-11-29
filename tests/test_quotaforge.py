@@ -198,7 +198,10 @@ class SensitivePathTests(unittest.TestCase):
         self.assertTrue(any(quotaforge.SENSITIVE_NAMES.search(path) for path in paths))
 
     def test_blocks_sensitive_paths(self):
-        for value in [".env", ".env.local", "keys/private.pem", "auth.json"]:
+        for value in [
+            ".env", ".env.local", ".env/settings", "keys/private.pem",
+            "auth.json", "secrets/token.txt", "credentials/profile.json",
+        ]:
             with self.subTest(value=value):
                 self.assertIsNotNone(quotaforge.SENSITIVE_NAMES.search(value))
 
