@@ -109,6 +109,14 @@ class WindowTests(unittest.TestCase):
 
 
 class SensitivePathTests(unittest.TestCase):
+    def test_rename_checks_sensitive_source_path(self):
+        status = "R  public.txt\0.env\0?? ordinary.py\0"
+        with mock.patch.object(quotaforge, "git", return_value=status):
+            paths = quotaforge.changed_paths(pathlib.Path("repo"))
+
+        self.assertEqual(paths, ["public.txt", ".env", "ordinary.py"])
+        self.assertTrue(any(quotaforge.SENSITIVE_NAMES.search(path) for path in paths))
+
     def test_blocks_sensitive_paths(self):
         for value in [".env", ".env.local", "keys/private.pem", "auth.json"]:
             with self.subTest(value=value):

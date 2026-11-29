@@ -708,13 +708,20 @@ def run_codex_improvement(
 def changed_paths(repo: pathlib.Path) -> list[str]:
     # List files inside untracked directories so the sensitive-path check sees
     # files such as new-folder/.env before `git add --all` stages them.
+    # In -z output, renames and copies have a second, unprefixed source path.
     output = git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     if not output:
         return []
     paths: list[str] = []
-    for record in output.split("\0"):
-        if len(record) >= 4:
-            paths.append(record[3:].replace("\\", "/"))
+    records = output.split("\0")
+    index = 0
+    while index < len(records) and records[index]:
+        record = records[index]
+        paths.append(record[3:].replace("\\", "/"))
+        if "R" in record[:2] or "C" in record[:2]:
+            index += 1
+            paths.append(records[index].replace("\\", "/"))
+        index += 1
     return paths
 
 
