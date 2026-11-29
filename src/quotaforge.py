@@ -498,6 +498,8 @@ def load_continuation(data_dir: pathlib.Path, spec: RepoSpec) -> dict[str, Any] 
         value = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
+    except UnicodeDecodeError as exc:
+        raise QuotaForgeError(f"Continuation state is not valid UTF-8 for {spec.slug}.") from exc
     except json.JSONDecodeError as exc:
         raise QuotaForgeError(f"Invalid continuation state for {spec.slug}: {exc}") from exc
     if not isinstance(value, dict) or value.get("repo") != spec.slug:

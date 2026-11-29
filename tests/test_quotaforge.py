@@ -430,6 +430,19 @@ class BackgroundProcessTests(unittest.TestCase):
 
 
 class ContinuationTests(unittest.TestCase):
+    def test_invalid_utf8_continuation_reports_a_quota_forge_error(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            path = quotaforge.continuation_file(data_dir, spec)
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"\xff")
+
+            with self.assertRaisesRegex(quotaforge.QuotaForgeError, "not valid UTF-8"):
+                quotaforge.load_continuation(data_dir, spec)
+
     @staticmethod
     def git(repo, *args):
         return subprocess.run(
