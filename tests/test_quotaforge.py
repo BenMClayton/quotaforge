@@ -122,6 +122,17 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(plan.budget_available)
         self.assertFalse(plan.eligible)
 
+    def test_short_window_at_target_is_not_eligible(self):
+        now = 2_000_000_000
+        windows = [
+            quotaforge.Window("codex:secondary", 0, int(now + 6 * 86400), 10080),
+            quotaforge.Window("codex:primary", 99, int(now + 10 * 60), 300),
+        ]
+        plan = self.plan(windows, now)
+        self.assertTrue(plan.budget_available)
+        self.assertIsNone(plan.short)
+        self.assertFalse(plan.eligible)
+
     def test_final_weekly_drain_does_not_require_short_reset(self):
         now = 2_000_000_000
         windows = [

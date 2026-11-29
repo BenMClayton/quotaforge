@@ -398,6 +398,8 @@ def build_pacing_plan(
         if window.name.split(":", 1)[0] == limit_id
         and window.duration_minutes < weekly.duration_minutes
         and 0 < window.minutes_remaining(current_time) <= minutes_before_short_reset
+        and window.used_percent < target_used
+        and 100 - window.used_percent >= minimum_remaining
     ]
     short = min(short_candidates, key=lambda item: item.resets_at) if short_candidates else None
     budget_available = (
