@@ -815,6 +815,11 @@ def publish_attempt(
     if git(repo, "status", "--porcelain"):
         raise QuotaForgeError(f"Completed continuation checkout is dirty for {spec.slug}.")
     if config.get("behavior", {}).get("push", True):
+        push_remote = normalize_github_url(git(repo, "remote", "get-url", "--push", "origin"))
+        if push_remote.url.lower() != spec.url.lower():
+            raise QuotaForgeError(
+                f"Push remote changed for {spec.slug}; expected {spec.url}, found {push_remote.url}"
+            )
         git(
             repo,
             "push",
