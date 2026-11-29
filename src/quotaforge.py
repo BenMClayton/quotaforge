@@ -110,10 +110,14 @@ def load_config(path: pathlib.Path) -> dict[str, Any]:
 
 
 def normalize_github_url(raw: str) -> RepoSpec:
-    parsed = urllib.parse.urlsplit(raw.strip())
+    try:
+        parsed = urllib.parse.urlsplit(raw.strip())
+        port = parsed.port
+    except ValueError as exc:
+        raise QuotaForgeError(f"Invalid GitHub URL: {raw}") from exc
     if parsed.scheme != "https" or parsed.hostname != "github.com":
         raise QuotaForgeError(f"Only exact https://github.com URLs are allowed: {raw}")
-    if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.port:
+    if parsed.username or parsed.password or parsed.query or parsed.fragment or port is not None:
         raise QuotaForgeError(f"Credentials, ports, queries, and fragments are forbidden: {raw}")
     path = parsed.path.removeprefix("/")
     if path.endswith(".git"):

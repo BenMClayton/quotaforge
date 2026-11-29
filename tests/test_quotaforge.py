@@ -52,6 +52,14 @@ class UrlTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
                 quotaforge.normalize_github_url(value)
 
+    def test_invalid_port_reports_a_quota_forge_error(self):
+        with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Invalid GitHub URL"):
+            quotaforge.normalize_github_url("https://github.com:invalid/owner/repo")
+
+    def test_rejects_explicit_zero_port(self):
+        with self.assertRaisesRegex(quotaforge.QuotaForgeError, "ports"):
+            quotaforge.normalize_github_url("https://github.com:0/owner/repo")
+
     def test_rejects_extra_path_slashes(self):
         bad = [
             "https://github.com//owner/repo",
