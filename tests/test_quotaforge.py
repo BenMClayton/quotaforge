@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import pathlib
 import subprocess
 import sys
@@ -24,6 +25,18 @@ class ConfigTests(unittest.TestCase):
 
             with self.assertRaisesRegex(quotaforge.QuotaForgeError, "not valid UTF-8"):
                 quotaforge.load_config(config_path)
+
+
+class CliTests(unittest.TestCase):
+    def test_explicit_empty_arguments_do_not_use_process_arguments(self):
+        with mock.patch.object(sys, "argv", ["quotaforge.py", "--once"]):
+            with mock.patch.object(quotaforge, "load_config", return_value={}):
+                with mock.patch.object(quotaforge, "write_fatal_log"):
+                    with mock.patch.object(quotaforge, "cycle") as cycle_mock:
+                        with mock.patch.object(sys, "stderr", new_callable=io.StringIO):
+                            self.assertEqual(quotaforge.main([]), 1)
+
+        cycle_mock.assert_not_called()
 
 
 class StateTests(unittest.TestCase):
