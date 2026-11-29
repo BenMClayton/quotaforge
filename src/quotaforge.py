@@ -549,7 +549,10 @@ def managed_checkout(
     git(repo, "fetch", "--prune", "origin", timeout=300)
     if spec.branch:
         git(repo, "switch", spec.branch)
-    git(repo, "pull", "--ff-only", timeout=300)
+    current_branch = git(repo, "branch", "--show-current")
+    if not current_branch:
+        raise QuotaForgeError(f"Detached HEAD is not supported for {spec.slug}.")
+    git(repo, "merge", "--ff-only", f"refs/remotes/origin/{current_branch}", timeout=300)
     return repo
 
 

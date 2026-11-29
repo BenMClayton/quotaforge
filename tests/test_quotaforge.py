@@ -158,6 +158,35 @@ class SensitivePathTests(unittest.TestCase):
         self.assertTrue(any(quotaforge.SENSITIVE_NAMES.search(path) for path in paths))
 
 
+class ManagedCheckoutTests(unittest.TestCase):
+    def test_update_uses_verified_origin_instead_of_configured_upstream(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            repo = data_dir / "repos" / "Owner" / "repo"
+            (repo / ".git").mkdir(parents=True)
+
+            def fake_git(_repo, *args, **_kwargs):
+                if args == ("remote", "get-url", "origin"):
+                    return spec.url
+                if args == ("branch", "--show-current"):
+                    return "main"
+                return ""
+
+            with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
+                self.assertEqual(
+                    quotaforge.managed_checkout(data_dir, spec, mock.Mock()), repo
+                )
+
+        git_mock.assert_any_call(repo, "fetch", "--prune", "origin", timeout=300)
+        git_mock.assert_any_call(
+            repo, "merge", "--ff-only", "refs/remotes/origin/main", timeout=300
+        )
+        self.assertFalse(any(call.args[1] == "pull" for call in git_mock.call_args_list))
+
+
 class BackgroundProcessTests(unittest.TestCase):
     def test_app_server_request_times_out_when_server_stays_silent(self):
         real_popen = subprocess.Popen
