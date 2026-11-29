@@ -110,7 +110,7 @@ def normalize_github_url(raw: str) -> RepoSpec:
         raise QuotaForgeError(f"Only exact https://github.com URLs are allowed: {raw}")
     if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.port:
         raise QuotaForgeError(f"Credentials, ports, queries, and fragments are forbidden: {raw}")
-    path = parsed.path.strip("/")
+    path = parsed.path.removeprefix("/")
     if path.endswith(".git"):
         path = path[:-4]
     if not GITHUB_RE.fullmatch(path):

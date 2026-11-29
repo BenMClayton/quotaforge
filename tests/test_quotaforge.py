@@ -33,6 +33,16 @@ class UrlTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
                 quotaforge.normalize_github_url(value)
 
+    def test_rejects_extra_path_slashes(self):
+        bad = [
+            "https://github.com//owner/repo",
+            "https://github.com/owner/repo/",
+            "https://github.com/owner/repo.git/",
+        ]
+        for value in bad:
+            with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
+                quotaforge.normalize_github_url(value)
+
 
 class WindowTests(unittest.TestCase):
     def plan(self, windows, now):
