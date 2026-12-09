@@ -117,6 +117,18 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.final_weekly_drain_minutes({}), 180)
         self.assertEqual(quotaforge.final_weekly_drain_minutes({"finalWeeklyDrainMinutes": 0}), 0)
 
+    def test_weekly_window_threshold_cannot_select_a_short_window(self):
+        for value in (-1, 0, 300, 8639, 8640.0, "8640", True, None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "weeklyWindowMinimumMinutes"):
+                    quotaforge.weekly_window_minimum_minutes({"weeklyWindowMinimumMinutes": value})
+
+        self.assertEqual(quotaforge.weekly_window_minimum_minutes({}), 8640)
+        self.assertEqual(
+            quotaforge.weekly_window_minimum_minutes({"weeklyWindowMinimumMinutes": 10080}),
+            10080,
+        )
+
 
 class CliTests(unittest.TestCase):
     def test_explicit_empty_arguments_do_not_use_process_arguments(self):
