@@ -36,6 +36,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.minimum_idle_minutes({}), 20)
         self.assertEqual(quotaforge.minimum_idle_minutes({"minimumIdleMinutes": 0}), 0)
 
+    def test_invalid_reset_threshold_cannot_open_short_window_early(self):
+        for value in (-1, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "minutesBeforeReset"):
+                    quotaforge.minutes_before_reset({"minutesBeforeReset": value})
+
+        self.assertEqual(quotaforge.minutes_before_reset({}), 30)
+        self.assertEqual(quotaforge.minutes_before_reset({"minutesBeforeReset": 0}), 0)
+
     def test_invalid_safety_buffer_cannot_extend_cycle_past_reset(self):
         for value in (-1, "NaN", "Infinity", "invalid", None):
             with self.subTest(value=value):

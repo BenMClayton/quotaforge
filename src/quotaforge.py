@@ -119,6 +119,16 @@ def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
     return value
 
 
+def minutes_before_reset(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("minutesBeforeReset", 30))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("minutesBeforeReset must be a finite, non-negative number.") from exc
+    if not math.isfinite(value) or value < 0:
+        raise QuotaForgeError("minutesBeforeReset must be a finite, non-negative number.")
+    return value
+
+
 def safety_buffer_minutes(trigger: dict[str, Any]) -> float:
     try:
         value = float(trigger.get("safetyBufferMinutes", 3))
@@ -1176,7 +1186,7 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
     trigger = config.get("trigger", {})
     plan = build_pacing_plan(
         windows,
-        minutes_before_short_reset=float(trigger.get("minutesBeforeReset", 30)),
+        minutes_before_short_reset=minutes_before_reset(trigger),
         target_used=float(trigger.get("targetUsedPercent", 99)),
         minimum_remaining=float(trigger.get("minimumRemainingPercent", 1)),
         pacing_headroom=pacing_headroom_percent(trigger),
@@ -1212,7 +1222,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         logger.write("runtime_checked", path=codex_path, version=codex_version)
 
         trigger = config.get("trigger", {})
-        minutes_before = float(trigger.get("minutesBeforeReset", 30))
+        minutes_before = minutes_before_reset(trigger)
         minimum_idle = minimum_idle_minutes(trigger)
         target_used = target_used_percent(trigger)
         minimum_remaining = minimum_remaining_percent(trigger)
