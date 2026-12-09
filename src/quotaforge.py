@@ -224,10 +224,10 @@ def normalize_github_url(raw: str) -> RepoSpec:
     try:
         parsed = urllib.parse.urlsplit(raw.strip())
         port = parsed.port
-    except ValueError as exc:
-        raise QuotaForgeError(f"Invalid GitHub URL: {raw}") from exc
+    except ValueError:
+        raise QuotaForgeError("Invalid GitHub URL.") from None
     if parsed.scheme != "https" or parsed.hostname != "github.com":
-        raise QuotaForgeError(f"Only exact https://github.com URLs are allowed: {raw}")
+        raise QuotaForgeError("Only exact https://github.com URLs are allowed.")
     if (
         parsed.netloc.lower() != "github.com"
         or parsed.username
@@ -236,15 +236,15 @@ def normalize_github_url(raw: str) -> RepoSpec:
         or parsed.fragment
         or port is not None
     ):
-        raise QuotaForgeError(f"Credentials, ports, queries, and fragments are forbidden: {raw}")
+        raise QuotaForgeError("Credentials, ports, queries, and fragments are forbidden.")
     path = parsed.path.removeprefix("/")
     if path.endswith(".git"):
         path = path[:-4]
     if not GITHUB_RE.fullmatch(path):
-        raise QuotaForgeError(f"Expected https://github.com/OWNER/REPO[.git]: {raw}")
+        raise QuotaForgeError("Expected https://github.com/OWNER/REPO[.git].")
     owner, repo = path.split("/", 1)
     if owner in {".", ".."} or repo in {".", ".."}:
-        raise QuotaForgeError(f"Expected https://github.com/OWNER/REPO[.git]: {raw}")
+        raise QuotaForgeError("Expected https://github.com/OWNER/REPO[.git].")
     canonical = f"https://github.com/{owner}/{repo}.git"
     return RepoSpec(canonical, owner, repo, None)
 

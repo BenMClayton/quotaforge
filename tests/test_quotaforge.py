@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import unittest
 from unittest import mock
 
@@ -215,6 +216,18 @@ class UrlTests(unittest.TestCase):
         for value in bad:
             with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
                 quotaforge.normalize_github_url(value)
+
+    def test_invalid_url_error_does_not_expose_url_secrets(self):
+        for url in (
+            "https://user:private-token@github.com/owner/repo",
+            "https://github.com/owner/repo?token=private-token",
+            "https://github.com/owner/repo#private-token",
+            "https://github.com:private-token/owner/repo",
+        ):
+            with self.subTest(url=url), self.assertRaises(quotaforge.QuotaForgeError) as caught:
+                quotaforge.normalize_github_url(url)
+            self.assertNotIn("private-token", str(caught.exception))
+            self.assertNotIn("private-token", "".join(traceback.format_exception(caught.exception)))
 
     def test_invalid_port_reports_a_quota_forge_error(self):
         with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Invalid GitHub URL"):
