@@ -880,6 +880,45 @@ class ContinuationTests(unittest.TestCase):
 
 
 class FailedAttemptTests(unittest.TestCase):
+    def test_sensitive_file_staged_after_initial_scan_is_not_committed(self):
+        repo = pathlib.Path("managed-repo")
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        revisions = iter(["base-sha", "preflight-sha"])
+
+        def fake_git(_repo, *args, **_kwargs):
+            if args == ("branch", "--show-current"):
+                return "master"
+            if args == ("rev-parse", "HEAD"):
+                return next(revisions)
+            return ""
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with (
+                mock.patch.object(quotaforge, "managed_checkout", return_value=repo),
+                mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock,
+                mock.patch.object(
+                    quotaforge, "changed_paths",
+                    side_effect=[["src/fix.py"], ["src/fix.py", ".env"]],
+                ),
+                mock.patch.object(
+                    quotaforge, "run_codex_improvement",
+                    return_value=({"title": "small fix", "noChange": False}, None),
+                ),
+            ):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "sensitive paths"):
+                    quotaforge.improve_once(
+                        pathlib.Path(temporary), spec, {}, mock.Mock(), 0,
+                        time.monotonic() + 10, False,
+                    )
+
+        git_mock.assert_any_call(repo, "add", "--all")
+        git_mock.assert_any_call(repo, "reset", "--hard", "base-sha")
+        self.assertFalse(
+            any(call.args[1:3] == ("commit", "-m") for call in git_mock.call_args_list)
+        )
+
     def test_codex_result_cannot_replace_managed_commit_metadata(self):
         repo = pathlib.Path("managed-repo")
         spec = quotaforge.RepoSpec(

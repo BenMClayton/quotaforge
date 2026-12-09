@@ -969,6 +969,14 @@ def improve_once(
         raise QuotaForgeError(f"Blocked suspicious sensitive paths: {', '.join(unsafe)}")
 
     git(repo, "add", "--all")
+    # Recheck after staging in case files appeared between the first scan and
+    # `git add --all`. The commit must use the paths we actually staged.
+    staged_paths = changed_paths(repo)
+    unsafe = [path for path in staged_paths if SENSITIVE_NAMES.search(path)]
+    if unsafe:
+        abandon_attempt(repo, data_dir, spec, continuation)
+        raise QuotaForgeError(f"Blocked suspicious sensitive paths: {', '.join(unsafe)}")
+    paths = staged_paths
     title = str(result.get("title") or "autonomous improvement").strip().splitlines()[0][:72]
     git(repo, "commit", "-m", f"fix(quotaforge): {title}")
     commit = git(repo, "rev-parse", "--short", "HEAD")
