@@ -95,6 +95,17 @@ class UrlTests(unittest.TestCase):
 
 
 class BranchConfigTests(unittest.TestCase):
+    def test_only_boolean_true_enables_a_repository(self):
+        for enabled in ("false", "true", 1, None, False):
+            with self.subTest(enabled=enabled):
+                config = {
+                    "whitelist": [{"url": "https://github.com/Owner/repo", "enabled": enabled}]
+                }
+                self.assertEqual(quotaforge.enabled_repos(config), [])
+
+        config = {"whitelist": [{"url": "https://github.com/Owner/repo", "enabled": True}]}
+        self.assertEqual(len(quotaforge.enabled_repos(config)), 1)
+
     def test_rejects_branch_that_git_would_parse_as_an_option(self):
         config = {
             "whitelist": [

@@ -134,7 +134,7 @@ def normalize_github_url(raw: str) -> RepoSpec:
 def enabled_repos(config: dict[str, Any]) -> list[RepoSpec]:
     results: list[RepoSpec] = []
     for entry in config.get("whitelist", []):
-        if not isinstance(entry, dict) or not entry.get("enabled", False):
+        if not isinstance(entry, dict) or entry.get("enabled") is not True:
             continue
         spec = normalize_github_url(str(entry.get("url", "")))
         branch = entry.get("branch")
