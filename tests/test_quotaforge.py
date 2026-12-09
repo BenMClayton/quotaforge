@@ -53,6 +53,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.pacing_headroom_percent({}), 5)
         self.assertEqual(quotaforge.pacing_headroom_percent({"pacingHeadroomPercent": 0}), 0)
 
+    def test_invalid_bootstrap_allowance_cannot_raise_weekly_cap(self):
+        for value in (-1, 101, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "bootstrapAllowancePercent"):
+                    quotaforge.bootstrap_allowance_percent({"bootstrapAllowancePercent": value})
+
+        self.assertEqual(quotaforge.bootstrap_allowance_percent({}), 3)
+        self.assertEqual(quotaforge.bootstrap_allowance_percent({"bootstrapAllowancePercent": 0}), 0)
+
     def test_invalid_minimum_remaining_cannot_bypass_quota_guard(self):
         for value in (-1, 101, "NaN", "Infinity", "invalid", None):
             with self.subTest(value=value):

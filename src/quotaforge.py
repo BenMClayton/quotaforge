@@ -139,6 +139,16 @@ def pacing_headroom_percent(trigger: dict[str, Any]) -> float:
     return value
 
 
+def bootstrap_allowance_percent(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("bootstrapAllowancePercent", 3))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("bootstrapAllowancePercent must be between 0 and 100.") from exc
+    if not math.isfinite(value) or not 0 <= value <= 100:
+        raise QuotaForgeError("bootstrapAllowancePercent must be between 0 and 100.")
+    return value
+
+
 def minimum_remaining_percent(trigger: dict[str, Any]) -> float:
     try:
         value = float(trigger.get("minimumRemainingPercent", 1))
@@ -1182,7 +1192,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         target_used = float(trigger.get("targetUsedPercent", 99))
         minimum_remaining = minimum_remaining_percent(trigger)
         pacing_headroom = pacing_headroom_percent(trigger)
-        bootstrap_allowance = float(trigger.get("bootstrapAllowancePercent", 3))
+        bootstrap_allowance = bootstrap_allowance_percent(trigger)
         final_drain_minutes = float(trigger.get("finalWeeklyDrainMinutes", 180))
         minimum_weekly_duration = int(trigger.get("weeklyWindowMinimumMinutes", 8640))
         max_minutes = max_cycle_minutes(trigger)
