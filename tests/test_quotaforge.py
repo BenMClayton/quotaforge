@@ -80,6 +80,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.max_cycle_minutes({}), 25)
         self.assertEqual(quotaforge.max_cycle_minutes({"maxCycleMinutes": 0.5}), 0.5)
 
+    def test_invalid_final_drain_cannot_open_weekly_cap_early(self):
+        for value in (-1, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "finalWeeklyDrainMinutes"):
+                    quotaforge.final_weekly_drain_minutes({"finalWeeklyDrainMinutes": value})
+
+        self.assertEqual(quotaforge.final_weekly_drain_minutes({}), 180)
+        self.assertEqual(quotaforge.final_weekly_drain_minutes({"finalWeeklyDrainMinutes": 0}), 0)
+
 
 class CliTests(unittest.TestCase):
     def test_explicit_empty_arguments_do_not_use_process_arguments(self):
