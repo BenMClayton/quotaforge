@@ -16,9 +16,13 @@ foreach ($command in @('git', 'python', 'codex')) {
     }
 }
 
-& codex login status | Out-Host
+$loginStatus = & codex login status 2>&1
+$loginStatus | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw 'Codex is not logged in. Run: codex login'
+}
+if (($loginStatus -join ' ') -notmatch 'ChatGPT') {
+    throw 'QuotaForge requires a ChatGPT Codex login, not API-key authentication.'
 }
 
 $configDirectory = Split-Path -Parent $ConfigPath
