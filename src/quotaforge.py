@@ -129,6 +129,16 @@ def safety_buffer_minutes(trigger: dict[str, Any]) -> float:
     return value
 
 
+def pacing_headroom_percent(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("pacingHeadroomPercent", 5))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("pacingHeadroomPercent must be a finite, non-negative number.") from exc
+    if not math.isfinite(value) or value < 0:
+        raise QuotaForgeError("pacingHeadroomPercent must be a finite, non-negative number.")
+    return value
+
+
 def max_cycle_minutes(trigger: dict[str, Any]) -> float:
     try:
         value = float(trigger.get("maxCycleMinutes", 25))
@@ -1124,7 +1134,7 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
         minutes_before_short_reset=float(trigger.get("minutesBeforeReset", 30)),
         target_used=float(trigger.get("targetUsedPercent", 99)),
         minimum_remaining=float(trigger.get("minimumRemainingPercent", 1)),
-        pacing_headroom=float(trigger.get("pacingHeadroomPercent", 5)),
+        pacing_headroom=pacing_headroom_percent(trigger),
         bootstrap_allowance=float(trigger.get("bootstrapAllowancePercent", 3)),
         final_drain_minutes=float(trigger.get("finalWeeklyDrainMinutes", 180)),
         minimum_weekly_duration=int(trigger.get("weeklyWindowMinimumMinutes", 8640)),
@@ -1161,7 +1171,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         minimum_idle = minimum_idle_minutes(trigger)
         target_used = float(trigger.get("targetUsedPercent", 99))
         minimum_remaining = float(trigger.get("minimumRemainingPercent", 1))
-        pacing_headroom = float(trigger.get("pacingHeadroomPercent", 5))
+        pacing_headroom = pacing_headroom_percent(trigger)
         bootstrap_allowance = float(trigger.get("bootstrapAllowancePercent", 3))
         final_drain_minutes = float(trigger.get("finalWeeklyDrainMinutes", 180))
         minimum_weekly_duration = int(trigger.get("weeklyWindowMinimumMinutes", 8640))
