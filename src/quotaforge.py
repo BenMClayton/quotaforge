@@ -303,6 +303,8 @@ def app_server_request(
                 payload = json.loads(line)
             except json.JSONDecodeError:
                 continue
+            if not isinstance(payload, dict):
+                raise QuotaForgeError("Codex app-server returned a non-object response.")
             if payload.get("id") == 2:
                 if "error" in payload:
                     raise QuotaForgeError(f"Codex app-server error: {payload['error']}")

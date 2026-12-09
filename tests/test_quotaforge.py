@@ -519,6 +519,17 @@ class BackgroundProcessTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 5)
         self.assertIsNotNone(processes[0].poll())
 
+    def test_app_server_request_rejects_non_object_response(self):
+        process = mock.Mock()
+        process.stdin = io.StringIO()
+        process.stdout = io.StringIO("[]\n")
+        process.poll.return_value = 0
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(quotaforge.subprocess, "Popen", return_value=process):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "non-object response"):
+                    quotaforge.app_server_request("account/rateLimits/read")
+
     def test_child_processes_use_no_console_flag_on_windows(self):
         expected = (
             getattr(quotaforge.subprocess, "CREATE_NO_WINDOW", 0)
