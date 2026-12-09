@@ -119,6 +119,16 @@ def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
     return value
 
 
+def safety_buffer_minutes(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("safetyBufferMinutes", 3))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("safetyBufferMinutes must be a finite, non-negative number.") from exc
+    if not math.isfinite(value) or value < 0:
+        raise QuotaForgeError("safetyBufferMinutes must be a finite, non-negative number.")
+    return value
+
+
 def normalize_github_url(raw: str) -> RepoSpec:
     try:
         parsed = urllib.parse.urlsplit(raw.strip())
@@ -1147,7 +1157,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         minimum_weekly_duration = int(trigger.get("weeklyWindowMinimumMinutes", 8640))
         max_minutes = float(trigger.get("maxCycleMinutes", 25))
         max_turns = int(trigger.get("maxTurnsPerCycle", 1))
-        safety_buffer = float(trigger.get("safetyBufferMinutes", 3))
+        safety_buffer = safety_buffer_minutes(trigger)
 
         _, windows = read_windows()
         plan = build_pacing_plan(

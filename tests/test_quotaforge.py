@@ -35,6 +35,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.minimum_idle_minutes({}), 20)
         self.assertEqual(quotaforge.minimum_idle_minutes({"minimumIdleMinutes": 0}), 0)
 
+    def test_invalid_safety_buffer_cannot_extend_cycle_past_reset(self):
+        for value in (-1, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "safetyBufferMinutes"):
+                    quotaforge.safety_buffer_minutes({"safetyBufferMinutes": value})
+
+        self.assertEqual(quotaforge.safety_buffer_minutes({}), 3)
+        self.assertEqual(quotaforge.safety_buffer_minutes({"safetyBufferMinutes": 0}), 0)
+
 
 class CliTests(unittest.TestCase):
     def test_explicit_empty_arguments_do_not_use_process_arguments(self):
