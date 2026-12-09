@@ -1,5 +1,6 @@
 import importlib.util
 import io
+import json
 import pathlib
 import subprocess
 import sys
@@ -109,6 +110,21 @@ class StateTests(unittest.TestCase):
             state_path.write_bytes(b"\xff")
 
             self.assertEqual(quotaforge.load_state(state_path), {})
+
+    def test_invalid_repository_cursor_is_discarded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state_path = pathlib.Path(temporary) / "state.json"
+            for index in (None, "invalid", 1.5, True, -1):
+                with self.subTest(index=index):
+                    state_path.write_text(
+                        json.dumps({"nextRepoIndex": index, "lastRunAt": "previous"}),
+                        encoding="utf-8",
+                    )
+                    self.assertEqual(
+                        quotaforge.load_state(state_path), {"lastRunAt": "previous"}
+                    )
+            state_path.write_text('{"nextRepoIndex": 2}', encoding="utf-8")
+            self.assertEqual(quotaforge.load_state(state_path), {"nextRepoIndex": 2})
 
 
 class UrlTests(unittest.TestCase):

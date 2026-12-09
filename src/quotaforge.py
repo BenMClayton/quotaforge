@@ -1103,9 +1103,14 @@ def improve_once(
 def load_state(path: pathlib.Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
     except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError):
         return {}
+    if not isinstance(value, dict):
+        return {}
+    index = value.get("nextRepoIndex", 0)
+    if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+        value.pop("nextRepoIndex", None)
+    return value
 
 
 def save_state(path: pathlib.Path, state: dict[str, Any]) -> None:
