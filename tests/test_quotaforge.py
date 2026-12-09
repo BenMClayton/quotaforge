@@ -292,6 +292,7 @@ class SensitivePathTests(unittest.TestCase):
             "nested/.envrc", "keys/private.pem", "keys/signing.p8",
             "auth.json", "secrets/token.txt", "credentials/profile.json",
             ".npmrc", "packages/client/.npmrc", ".netrc", "nested/.netrc",
+            ".pypirc", "nested/.pypirc",
             ".git-credentials", "nested/.git-credentials",
             ".ssh/id_rsa", ".ssh/id_dsa", ".ssh/id_ecdsa", ".ssh/id_ed25519",
         ]:
@@ -308,10 +309,12 @@ class SensitivePathTests(unittest.TestCase):
             nested = repo / "new-folder" / ".env"
             nested.parent.mkdir()
             nested.write_text("placeholder\n", encoding="utf-8")
+            (nested.parent / ".pypirc").write_text("placeholder\n", encoding="utf-8")
 
             paths = quotaforge.changed_paths(repo)
 
         self.assertIn("new-folder/.env", paths)
+        self.assertIn("new-folder/.pypirc", paths)
         self.assertTrue(any(quotaforge.SENSITIVE_NAMES.search(path) for path in paths))
 
 
