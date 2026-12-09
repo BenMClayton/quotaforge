@@ -72,6 +72,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.minimum_remaining_percent({}), 1)
         self.assertEqual(quotaforge.minimum_remaining_percent({"minimumRemainingPercent": 0}), 0)
 
+    def test_invalid_target_usage_cannot_raise_quota_cap(self):
+        for value in (-1, 101, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "targetUsedPercent"):
+                    quotaforge.target_used_percent({"targetUsedPercent": value})
+
+        self.assertEqual(quotaforge.target_used_percent({}), 99)
+        self.assertEqual(quotaforge.target_used_percent({"targetUsedPercent": 100}), 100)
+
     def test_invalid_max_cycle_minutes_cannot_disable_deadline(self):
         for value in (-1, 0, "NaN", "Infinity", "invalid", None):
             with self.subTest(value=value):
