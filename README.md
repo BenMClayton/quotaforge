@@ -53,6 +53,8 @@ python .\src\quotaforge.py --once --force --dry-run
 `--force` bypasses only time/idle gates. It never bypasses authentication,
 allowlist, clean-tree, or remote-safety checks. Use `--dry-run` to verify the
 selection without starting a Codex improvement run, committing, or pushing.
+The dry run still prepares the managed checkout: it may clone the repository,
+fetch from `origin`, and fast-forward a clean local branch.
 
 ## Configuration
 
