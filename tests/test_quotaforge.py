@@ -53,6 +53,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.pacing_headroom_percent({}), 5)
         self.assertEqual(quotaforge.pacing_headroom_percent({"pacingHeadroomPercent": 0}), 0)
 
+    def test_invalid_minimum_remaining_cannot_bypass_quota_guard(self):
+        for value in (-1, 101, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "minimumRemainingPercent"):
+                    quotaforge.minimum_remaining_percent({"minimumRemainingPercent": value})
+
+        self.assertEqual(quotaforge.minimum_remaining_percent({}), 1)
+        self.assertEqual(quotaforge.minimum_remaining_percent({"minimumRemainingPercent": 0}), 0)
+
     def test_invalid_max_cycle_minutes_cannot_disable_deadline(self):
         for value in (-1, 0, "NaN", "Infinity", "invalid", None):
             with self.subTest(value=value):

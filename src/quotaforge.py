@@ -139,6 +139,16 @@ def pacing_headroom_percent(trigger: dict[str, Any]) -> float:
     return value
 
 
+def minimum_remaining_percent(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("minimumRemainingPercent", 1))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("minimumRemainingPercent must be between 0 and 100.") from exc
+    if not math.isfinite(value) or not 0 <= value <= 100:
+        raise QuotaForgeError("minimumRemainingPercent must be between 0 and 100.")
+    return value
+
+
 def max_cycle_minutes(trigger: dict[str, Any]) -> float:
     try:
         value = float(trigger.get("maxCycleMinutes", 25))
@@ -1170,7 +1180,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         minutes_before = float(trigger.get("minutesBeforeReset", 30))
         minimum_idle = minimum_idle_minutes(trigger)
         target_used = float(trigger.get("targetUsedPercent", 99))
-        minimum_remaining = float(trigger.get("minimumRemainingPercent", 1))
+        minimum_remaining = minimum_remaining_percent(trigger)
         pacing_headroom = pacing_headroom_percent(trigger)
         bootstrap_allowance = float(trigger.get("bootstrapAllowancePercent", 3))
         final_drain_minutes = float(trigger.get("finalWeeklyDrainMinutes", 180))
