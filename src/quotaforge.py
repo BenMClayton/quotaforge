@@ -109,6 +109,16 @@ def load_config(path: pathlib.Path) -> dict[str, Any]:
     return config
 
 
+def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("minimumIdleMinutes", 20))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("minimumIdleMinutes must be a finite, non-negative number.") from exc
+    if not math.isfinite(value) or value < 0:
+        raise QuotaForgeError("minimumIdleMinutes must be a finite, non-negative number.")
+    return value
+
+
 def normalize_github_url(raw: str) -> RepoSpec:
     try:
         parsed = urllib.parse.urlsplit(raw.strip())
@@ -1126,7 +1136,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
 
         trigger = config.get("trigger", {})
         minutes_before = float(trigger.get("minutesBeforeReset", 30))
-        minimum_idle = float(trigger.get("minimumIdleMinutes", 20))
+        minimum_idle = minimum_idle_minutes(trigger)
         target_used = float(trigger.get("targetUsedPercent", 99))
         minimum_remaining = float(trigger.get("minimumRemainingPercent", 1))
         pacing_headroom = float(trigger.get("pacingHeadroomPercent", 5))

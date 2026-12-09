@@ -26,6 +26,15 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(quotaforge.QuotaForgeError, "not valid UTF-8"):
                 quotaforge.load_config(config_path)
 
+    def test_invalid_minimum_idle_does_not_disable_idle_guard(self):
+        for value in (-1, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "minimumIdleMinutes"):
+                    quotaforge.minimum_idle_minutes({"minimumIdleMinutes": value})
+
+        self.assertEqual(quotaforge.minimum_idle_minutes({}), 20)
+        self.assertEqual(quotaforge.minimum_idle_minutes({"minimumIdleMinutes": 0}), 0)
+
 
 class CliTests(unittest.TestCase):
     def test_explicit_empty_arguments_do_not_use_process_arguments(self):
