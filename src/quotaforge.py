@@ -129,6 +129,16 @@ def safety_buffer_minutes(trigger: dict[str, Any]) -> float:
     return value
 
 
+def max_cycle_minutes(trigger: dict[str, Any]) -> float:
+    try:
+        value = float(trigger.get("maxCycleMinutes", 25))
+    except (TypeError, ValueError) as exc:
+        raise QuotaForgeError("maxCycleMinutes must be a finite, positive number.") from exc
+    if not math.isfinite(value) or value <= 0:
+        raise QuotaForgeError("maxCycleMinutes must be a finite, positive number.")
+    return value
+
+
 def normalize_github_url(raw: str) -> RepoSpec:
     try:
         parsed = urllib.parse.urlsplit(raw.strip())
@@ -1155,7 +1165,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         bootstrap_allowance = float(trigger.get("bootstrapAllowancePercent", 3))
         final_drain_minutes = float(trigger.get("finalWeeklyDrainMinutes", 180))
         minimum_weekly_duration = int(trigger.get("weeklyWindowMinimumMinutes", 8640))
-        max_minutes = float(trigger.get("maxCycleMinutes", 25))
+        max_minutes = max_cycle_minutes(trigger)
         max_turns = int(trigger.get("maxTurnsPerCycle", 1))
         safety_buffer = safety_buffer_minutes(trigger)
 

@@ -44,6 +44,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.safety_buffer_minutes({}), 3)
         self.assertEqual(quotaforge.safety_buffer_minutes({"safetyBufferMinutes": 0}), 0)
 
+    def test_invalid_max_cycle_minutes_cannot_disable_deadline(self):
+        for value in (-1, 0, "NaN", "Infinity", "invalid", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "maxCycleMinutes"):
+                    quotaforge.max_cycle_minutes({"maxCycleMinutes": value})
+
+        self.assertEqual(quotaforge.max_cycle_minutes({}), 25)
+        self.assertEqual(quotaforge.max_cycle_minutes({"maxCycleMinutes": 0.5}), 0.5)
+
 
 class CliTests(unittest.TestCase):
     def test_explicit_empty_arguments_do_not_use_process_arguments(self):
