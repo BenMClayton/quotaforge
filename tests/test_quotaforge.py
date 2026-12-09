@@ -297,7 +297,11 @@ class WindowTests(unittest.TestCase):
         for field, invalid in (
             ("resetsAt", "not-a-timestamp"),
             ("resetsAt", float("inf")),
+            ("resetsAt", 2_000_000_000.5),
+            ("resetsAt", True),
             ("windowDurationMins", "not-a-duration"),
+            ("windowDurationMins", 300.5),
+            ("windowDurationMins", True),
             ("windowDurationMins", 0),
             ("windowDurationMins", -1),
         ):
