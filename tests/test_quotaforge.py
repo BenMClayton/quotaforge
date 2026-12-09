@@ -636,6 +636,28 @@ class BackgroundProcessTests(unittest.TestCase):
                 quotaforge.bundled_codex_path(pathlib.Path(temporary)), str(newer)
             )
 
+    def test_bundled_codex_skips_runtime_removed_during_discovery(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            runtime_root = pathlib.Path(temporary) / "OpenAI" / "Codex" / "bin"
+            available = runtime_root / "available" / "codex.exe"
+            removed = runtime_root / "removed" / "codex.exe"
+            available.parent.mkdir(parents=True)
+            removed.parent.mkdir(parents=True)
+            available.touch()
+            removed.touch()
+            real_stat = pathlib.Path.stat
+
+            def stat_unless_removed(path, *args, **kwargs):
+                if path == removed:
+                    raise FileNotFoundError(path)
+                return real_stat(path, *args, **kwargs)
+
+            with mock.patch.object(pathlib.Path, "stat", stat_unless_removed):
+                self.assertEqual(
+                    quotaforge.bundled_codex_path(pathlib.Path(temporary)),
+                    str(available),
+                )
+
     @unittest.skipUnless(sys.platform == "win32", "Windows Codex resolver test")
     def test_command_path_prefers_bundled_codex_over_path(self):
         with tempfile.TemporaryDirectory() as temporary:

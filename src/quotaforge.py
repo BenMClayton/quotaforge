@@ -174,12 +174,14 @@ def enabled_repos(config: dict[str, Any]) -> list[RepoSpec]:
 def bundled_codex_path(local_app_data: pathlib.Path | None = None) -> str | None:
     root = local_app_data or pathlib.Path(os.environ.get("LOCALAPPDATA", ""))
     native_root = root / "OpenAI" / "Codex" / "bin"
-    native_candidates = sorted(
-        native_root.glob("*/codex.exe"),
-        key=lambda path: path.stat().st_mtime,
-        reverse=True,
-    )
-    return str(native_candidates[0]) if native_candidates else None
+    native_candidates = []
+    for path in native_root.glob("*/codex.exe"):
+        try:
+            native_candidates.append((path.stat().st_mtime, path))
+        except OSError:
+            # An app update can remove a runtime after glob discovers it.
+            continue
+    return str(max(native_candidates, key=lambda item: item[0])[1]) if native_candidates else None
 
 
 def command_path(name: str) -> str:
