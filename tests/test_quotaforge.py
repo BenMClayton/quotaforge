@@ -485,6 +485,27 @@ class BackgroundProcessTests(unittest.TestCase):
                         pathlib.Path("repo"), {}, "run-1", 0, time.monotonic() + 10
                     )
 
+    def test_codex_rejects_incomplete_structured_result(self):
+        process = mock.Mock()
+        process.poll.return_value = 0
+        process.returncode = 0
+
+        def write_incomplete_result(args, **_kwargs):
+            output = pathlib.Path(args[args.index("--output-last-message") + 1])
+            output.write_text('{"title":"fix","summary":"done","tests":"passed"}', encoding="utf-8")
+            return process
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(
+                quotaforge.subprocess, "Popen", side_effect=write_incomplete_result
+            ):
+                with self.assertRaisesRegex(
+                    quotaforge.QuotaForgeError, "missing required fields or types"
+                ):
+                    quotaforge.run_codex_improvement(
+                        pathlib.Path("repo"), {}, "run-1", 0, time.monotonic() + 10
+                    )
+
     def test_codex_invalid_utf8_result_reports_a_quota_forge_error(self):
         process = mock.Mock()
         process.poll.return_value = 0

@@ -807,6 +807,11 @@ def run_codex_improvement(
             raise QuotaForgeError(f"Codex returned no valid structured result: {exc}") from exc
         if not isinstance(result, dict):
             raise QuotaForgeError("Codex structured result must be a JSON object.")
+        if (
+            any(not isinstance(result.get(key), str) for key in ("title", "summary", "tests"))
+            or not isinstance(result.get("noChange"), bool)
+        ):
+            raise QuotaForgeError("Codex structured result is missing required fields or types.")
         return result, discovered_session
 
 
