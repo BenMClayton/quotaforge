@@ -319,6 +319,24 @@ class SensitivePathTests(unittest.TestCase):
 
 
 class ManagedCheckoutTests(unittest.TestCase):
+    def test_rejects_gitdir_file_before_running_git_commands(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            repo = data_dir / "repos" / "Owner" / "repo"
+            repo.mkdir(parents=True)
+            (repo / ".git").write_text("gitdir: ../../other-repo/.git\n", encoding="utf-8")
+
+            with mock.patch.object(quotaforge, "git") as git_mock:
+                with self.assertRaisesRegex(
+                    quotaforge.QuotaForgeError, "not an independent Git checkout"
+                ):
+                    quotaforge.managed_checkout(data_dir, spec, mock.Mock())
+
+        git_mock.assert_not_called()
+
     def test_rejects_clean_branch_with_local_commits_ahead_of_origin(self):
         spec = quotaforge.RepoSpec(
             "https://github.com/Owner/repo.git", "Owner", "repo", None

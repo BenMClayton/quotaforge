@@ -567,8 +567,9 @@ def managed_checkout(
         repo.parent.mkdir(parents=True, exist_ok=True)
         run([command_path("git"), "clone", "--", spec.url, str(repo)], timeout=300)
         logger.write("cloned", repo=spec.slug, path=str(repo))
-    if not (repo / ".git").exists():
-        raise QuotaForgeError(f"Managed path is not a Git checkout: {repo}")
+    git_dir = repo / ".git"
+    if not git_dir.is_dir() or git_dir.is_symlink():
+        raise QuotaForgeError(f"Managed path is not an independent Git checkout: {repo}")
 
     remote = normalize_github_url(git(repo, "remote", "get-url", "origin"))
     if remote.url.lower() != spec.url.lower():
