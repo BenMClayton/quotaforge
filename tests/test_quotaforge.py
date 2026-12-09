@@ -131,6 +131,20 @@ class ConfigTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_status_reports_malformed_trigger_section(self):
+        window = quotaforge.Window("codex:secondary", 10, 2_000_000_000, 10080)
+        with (
+            mock.patch.object(quotaforge, "codex_auth_mode", return_value="ChatGPT"),
+            mock.patch.object(quotaforge, "codex_runtime_info", return_value=("codex", "1.0")),
+            mock.patch.object(quotaforge, "read_windows", return_value=({}, [window])),
+            mock.patch.object(quotaforge, "idle_minutes", return_value=30),
+            mock.patch("builtins.print"),
+        ):
+            for trigger in (None, [], "invalid"):
+                with self.subTest(trigger=trigger):
+                    with self.assertRaisesRegex(quotaforge.QuotaForgeError, "trigger must be an object"):
+                        quotaforge.status(pathlib.Path("config.json"), {"trigger": trigger})
+
     def test_status_uses_cycle_config_validation(self):
         window = quotaforge.Window("codex:secondary", 10, 2_000_000_000, 10080)
         with (

@@ -109,6 +109,13 @@ def load_config(path: pathlib.Path) -> dict[str, Any]:
     return config
 
 
+def trigger_config(config: dict[str, Any]) -> dict[str, Any]:
+    trigger = config.get("trigger", {})
+    if not isinstance(trigger, dict):
+        raise QuotaForgeError("Config trigger must be an object.")
+    return trigger
+
+
 def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
     try:
         value = float(trigger.get("minimumIdleMinutes", 20))
@@ -1207,7 +1214,7 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
             f"{window.name}: {window.used_percent:.0f}% used, "
             f"resets {reset.isoformat(timespec='seconds')} ({window.minutes_remaining():.1f} min)"
         )
-    trigger = config.get("trigger", {})
+    trigger = trigger_config(config)
     plan = build_pacing_plan(
         windows,
         minutes_before_short_reset=minutes_before_reset(trigger),
@@ -1245,7 +1252,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         codex_path, codex_version = codex_runtime_info()
         logger.write("runtime_checked", path=codex_path, version=codex_version)
 
-        trigger = config.get("trigger", {})
+        trigger = trigger_config(config)
         minutes_before = minutes_before_reset(trigger)
         minimum_idle = minimum_idle_minutes(trigger)
         target_used = target_used_percent(trigger)
