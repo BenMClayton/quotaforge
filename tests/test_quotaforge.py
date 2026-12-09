@@ -73,6 +73,14 @@ class UrlTests(unittest.TestCase):
         with self.assertRaisesRegex(quotaforge.QuotaForgeError, "ports"):
             quotaforge.normalize_github_url("https://github.com:0/owner/repo")
 
+    def test_rejects_empty_authority_components(self):
+        for value in (
+            "https://@github.com/owner/repo",
+            "https://github.com:/owner/repo",
+        ):
+            with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
+                quotaforge.normalize_github_url(value)
+
     def test_rejects_extra_path_slashes(self):
         bad = [
             "https://github.com//owner/repo",
