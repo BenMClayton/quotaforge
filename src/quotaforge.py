@@ -133,7 +133,10 @@ def normalize_github_url(raw: str) -> RepoSpec:
 
 def enabled_repos(config: dict[str, Any]) -> list[RepoSpec]:
     results: list[RepoSpec] = []
-    for entry in config.get("whitelist", []):
+    entries = config.get("whitelist", [])
+    if not isinstance(entries, list):
+        raise QuotaForgeError("Config whitelist must be a list.")
+    for entry in entries:
         if not isinstance(entry, dict) or entry.get("enabled") is not True:
             continue
         spec = normalize_github_url(str(entry.get("url", "")))

@@ -95,6 +95,12 @@ class UrlTests(unittest.TestCase):
 
 
 class BranchConfigTests(unittest.TestCase):
+    def test_rejects_non_list_whitelist(self):
+        for whitelist in (None, "https://github.com/Owner/repo", {}):
+            with self.subTest(whitelist=whitelist):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "whitelist must be a list"):
+                    quotaforge.enabled_repos({"whitelist": whitelist})
+
     def test_only_boolean_true_enables_a_repository(self):
         for enabled in ("false", "true", 1, None, False):
             with self.subTest(enabled=enabled):
