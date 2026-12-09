@@ -446,6 +446,8 @@ class SensitivePathTests(unittest.TestCase):
             ".npmrc", "packages/client/.npmrc", ".netrc", "nested/.netrc",
             ".pypirc", "nested/.pypirc",
             ".git-credentials", "nested/.git-credentials",
+            ".aws/config", "nested/.aws/config",
+            ".ssh/config", "nested/.ssh/known_hosts",
             ".ssh/id_rsa", ".ssh/id_dsa", ".ssh/id_ecdsa", ".ssh/id_ed25519",
         ]:
             with self.subTest(value=value):
