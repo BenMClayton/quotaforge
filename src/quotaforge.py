@@ -1201,11 +1201,11 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
     plan = build_pacing_plan(
         windows,
         minutes_before_short_reset=minutes_before_reset(trigger),
-        target_used=float(trigger.get("targetUsedPercent", 99)),
-        minimum_remaining=float(trigger.get("minimumRemainingPercent", 1)),
+        target_used=target_used_percent(trigger),
+        minimum_remaining=minimum_remaining_percent(trigger),
         pacing_headroom=pacing_headroom_percent(trigger),
-        bootstrap_allowance=float(trigger.get("bootstrapAllowancePercent", 3)),
-        final_drain_minutes=float(trigger.get("finalWeeklyDrainMinutes", 180)),
+        bootstrap_allowance=bootstrap_allowance_percent(trigger),
+        final_drain_minutes=final_weekly_drain_minutes(trigger),
         minimum_weekly_duration=weekly_window_minimum_minutes(trigger),
     )
     print(

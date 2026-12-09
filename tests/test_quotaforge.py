@@ -131,6 +131,25 @@ class ConfigTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_status_uses_cycle_config_validation(self):
+        window = quotaforge.Window("codex:secondary", 10, 2_000_000_000, 10080)
+        with (
+            mock.patch.object(quotaforge, "codex_auth_mode", return_value="ChatGPT"),
+            mock.patch.object(quotaforge, "codex_runtime_info", return_value=("codex", "1.0")),
+            mock.patch.object(quotaforge, "read_windows", return_value=({}, [window])),
+            mock.patch.object(quotaforge, "idle_minutes", return_value=30),
+            mock.patch("builtins.print"),
+        ):
+            for key, value in (
+                ("targetUsedPercent", "invalid"),
+                ("minimumRemainingPercent", 101),
+                ("bootstrapAllowancePercent", "NaN"),
+                ("finalWeeklyDrainMinutes", -1),
+            ):
+                with self.subTest(key=key):
+                    with self.assertRaisesRegex(quotaforge.QuotaForgeError, key):
+                        quotaforge.status(pathlib.Path("config.json"), {"trigger": {key: value}})
+
     def test_explicit_empty_arguments_do_not_use_process_arguments(self):
         with mock.patch.object(sys, "argv", ["quotaforge.py", "--once"]):
             with mock.patch.object(quotaforge, "load_config", return_value={}):
