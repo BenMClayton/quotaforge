@@ -510,6 +510,19 @@ def git(
     return output if raw else output.strip()
 
 
+def verify_push_remote(repo: pathlib.Path, spec: RepoSpec) -> None:
+    urls = git(repo, "remote", "get-url", "--push", "--all", "origin").splitlines()
+    if len(urls) != 1:
+        raise QuotaForgeError(
+            f"Push remote changed for {spec.slug}; expected one destination: {spec.url}"
+        )
+    push_remote = normalize_github_url(urls[0])
+    if push_remote.url.lower() != spec.url.lower():
+        raise QuotaForgeError(
+            f"Push remote changed for {spec.slug}; expected {spec.url}, found {push_remote.url}"
+        )
+
+
 def continuation_file(data_dir: pathlib.Path, spec: RepoSpec) -> pathlib.Path:
     return data_dir / "continuations" / spec.owner / f"{spec.repo}.json"
 
@@ -574,11 +587,7 @@ def managed_checkout(
     remote = normalize_github_url(git(repo, "remote", "get-url", "origin"))
     if remote.url.lower() != spec.url.lower():
         raise QuotaForgeError(f"Remote changed for {spec.slug}; expected {spec.url}, found {remote.url}")
-    push_remote = normalize_github_url(git(repo, "remote", "get-url", "--push", "origin"))
-    if push_remote.url.lower() != spec.url.lower():
-        raise QuotaForgeError(
-            f"Push remote changed for {spec.slug}; expected {spec.url}, found {push_remote.url}"
-        )
+    verify_push_remote(repo, spec)
     if continuation:
         current_branch = git(repo, "branch", "--show-current")
         if current_branch != continuation["workBranch"]:
@@ -843,11 +852,7 @@ def publish_attempt(
     if git(repo, "status", "--porcelain"):
         raise QuotaForgeError(f"Completed continuation checkout is dirty for {spec.slug}.")
     if config.get("behavior", {}).get("push", True):
-        push_remote = normalize_github_url(git(repo, "remote", "get-url", "--push", "origin"))
-        if push_remote.url.lower() != spec.url.lower():
-            raise QuotaForgeError(
-                f"Push remote changed for {spec.slug}; expected {spec.url}, found {push_remote.url}"
-            )
+        verify_push_remote(repo, spec)
         git(
             repo,
             "push",

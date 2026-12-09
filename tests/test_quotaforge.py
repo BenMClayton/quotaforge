@@ -349,7 +349,7 @@ class ManagedCheckoutTests(unittest.TestCase):
             def fake_git(_repo, *args, **_kwargs):
                 if args in {
                     ("remote", "get-url", "origin"),
-                    ("remote", "get-url", "--push", "origin"),
+                    ("remote", "get-url", "--push", "--all", "origin"),
                 }:
                     return spec.url
                 if args == ("branch", "--show-current"):
@@ -376,7 +376,7 @@ class ManagedCheckoutTests(unittest.TestCase):
             def fake_git(_repo, *args, **_kwargs):
                 if args in {
                     ("remote", "get-url", "origin"),
-                    ("remote", "get-url", "--push", "origin"),
+                    ("remote", "get-url", "--push", "--all", "origin"),
                 }:
                     return spec.url
                 if args == ("branch", "--show-current"):
@@ -406,8 +406,30 @@ class ManagedCheckoutTests(unittest.TestCase):
             def fake_git(_repo, *args, **_kwargs):
                 if args == ("remote", "get-url", "origin"):
                     return spec.url
-                if args == ("remote", "get-url", "--push", "origin"):
+                if args == ("remote", "get-url", "--push", "--all", "origin"):
                     return "https://github.com/Other/repo.git"
+                self.fail(f"Unexpected Git command: {args}")
+
+            with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Push remote changed"):
+                    quotaforge.managed_checkout(data_dir, spec, mock.Mock())
+
+        self.assertFalse(any(call.args[1] == "fetch" for call in git_mock.call_args_list))
+
+    def test_rejects_multiple_push_urls_before_fetch(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = pathlib.Path(temporary)
+            repo = data_dir / "repos" / "Owner" / "repo"
+            (repo / ".git").mkdir(parents=True)
+
+            def fake_git(_repo, *args, **_kwargs):
+                if args == ("remote", "get-url", "origin"):
+                    return spec.url
+                if args == ("remote", "get-url", "--push", "--all", "origin"):
+                    return f"{spec.url}\nhttps://github.com/Other/repo.git"
                 self.fail(f"Unexpected Git command: {args}")
 
             with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
@@ -689,8 +711,40 @@ class ContinuationTests(unittest.TestCase):
                 return "saved-commit"
             if args == ("status", "--porcelain"):
                 return ""
-            if args == ("remote", "get-url", "--push", "origin"):
+            if args == ("remote", "get-url", "--push", "--all", "origin"):
                 return "https://github.com/Other/repo.git"
+            self.fail(f"Unexpected Git command: {args}")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.object(quotaforge, "git", side_effect=fake_git) as git_mock:
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Push remote changed"):
+                    quotaforge.publish_attempt(
+                        pathlib.Path(temporary),
+                        pathlib.Path(temporary),
+                        spec,
+                        {"behavior": {"push": True}},
+                        continuation,
+                    )
+
+        self.assertFalse(any(call.args[1] == "push" for call in git_mock.call_args_list))
+
+    def test_ready_continuation_refuses_multiple_push_urls(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        continuation = {
+            "targetBranch": "master",
+            "workBranch": "quotaforge/wip/test",
+            "result": {"commit": "saved-commit"},
+        }
+
+        def fake_git(_repo, *args, **_kwargs):
+            if args in {("rev-parse", "HEAD"), ("rev-parse", "--verify", "saved-commit")}:
+                return "saved-commit"
+            if args == ("status", "--porcelain"):
+                return ""
+            if args == ("remote", "get-url", "--push", "--all", "origin"):
+                return f"{spec.url}\nhttps://github.com/Other/repo.git"
             self.fail(f"Unexpected Git command: {args}")
 
         with tempfile.TemporaryDirectory() as temporary:
