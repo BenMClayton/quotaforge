@@ -457,6 +457,8 @@ def read_windows() -> tuple[dict[str, Any], list[Window]]:
                 continue
             if value.get("usedPercent") is None or value.get("resetsAt") is None:
                 continue
+            if isinstance(value["usedPercent"], bool):
+                raise QuotaForgeError("Codex returned an invalid quota usage percentage.")
             try:
                 used_percent = float(value["usedPercent"])
             except (TypeError, ValueError) as exc:

@@ -320,7 +320,7 @@ class WindowTests(unittest.TestCase):
                         quotaforge.read_windows()
 
     def test_rejects_invalid_quota_usage_before_pacing(self):
-        for used_percent in (-1, 101, "NaN", "Infinity"):
+        for used_percent in (-1, 101, "NaN", "Infinity", True, False):
             with self.subTest(used_percent=used_percent):
                 payload = {
                     "rateLimitsByLimitId": {
