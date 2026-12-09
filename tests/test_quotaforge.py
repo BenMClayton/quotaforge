@@ -625,6 +625,25 @@ class ManagedCheckoutTests(unittest.TestCase):
 
 
 class BackgroundProcessTests(unittest.TestCase):
+    def test_expired_cycle_does_not_launch_codex(self):
+        with mock.patch.object(quotaforge.subprocess, "Popen") as popen:
+            with self.assertRaisesRegex(quotaforge.CyclePaused, "deadline"):
+                quotaforge.run_codex_improvement(
+                    pathlib.Path("repo"), {}, "run-1", 0, time.monotonic() - 1
+                )
+
+        popen.assert_not_called()
+
+    def test_returned_user_does_not_launch_codex(self):
+        with mock.patch.object(quotaforge, "idle_minutes", return_value=0):
+            with mock.patch.object(quotaforge.subprocess, "Popen") as popen:
+                with self.assertRaisesRegex(quotaforge.CyclePaused, "activity"):
+                    quotaforge.run_codex_improvement(
+                        pathlib.Path("repo"), {}, "run-1", 20, time.monotonic() + 10
+                    )
+
+        popen.assert_not_called()
+
     def test_forced_codex_termination_waits_for_process_exit(self):
         proc = mock.Mock()
         proc.wait.side_effect = [subprocess.TimeoutExpired("codex", 5), 0]

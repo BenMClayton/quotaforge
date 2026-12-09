@@ -872,6 +872,11 @@ def run_codex_improvement(
     session_id: str | None = None,
     on_session_started: Callable[[str], None] | None = None,
 ) -> tuple[dict[str, Any], str | None]:
+    # Checkout preparation may have consumed the remaining cycle window.
+    if time.monotonic() >= hard_deadline:
+        raise CyclePaused("Cycle deadline reached.", session_id)
+    if idle_minutes() < minimum_idle:
+        raise CyclePaused("User activity detected.", session_id)
     with tempfile.TemporaryDirectory(prefix="quotaforge-") as temp:
         temp_path = pathlib.Path(temp)
         schema = temp_path / "result.schema.json"
