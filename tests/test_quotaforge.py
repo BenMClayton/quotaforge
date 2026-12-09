@@ -99,6 +99,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.max_cycle_minutes({}), 25)
         self.assertEqual(quotaforge.max_cycle_minutes({"maxCycleMinutes": 0.5}), 0.5)
 
+    def test_invalid_max_turns_cannot_silently_skip_cycle(self):
+        for value in (-1, 0, 1.5, "invalid", None, True):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "maxTurnsPerCycle"):
+                    quotaforge.max_turns_per_cycle({"maxTurnsPerCycle": value})
+
+        self.assertEqual(quotaforge.max_turns_per_cycle({}), 1)
+        self.assertEqual(quotaforge.max_turns_per_cycle({"maxTurnsPerCycle": 2}), 2)
+
     def test_invalid_final_drain_cannot_open_weekly_cap_early(self):
         for value in (-1, "NaN", "Infinity", "invalid", None):
             with self.subTest(value=value):

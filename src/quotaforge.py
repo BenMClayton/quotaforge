@@ -189,6 +189,13 @@ def max_cycle_minutes(trigger: dict[str, Any]) -> float:
     return value
 
 
+def max_turns_per_cycle(trigger: dict[str, Any]) -> int:
+    value = trigger.get("maxTurnsPerCycle", 1)
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise QuotaForgeError("maxTurnsPerCycle must be a positive integer.")
+    return value
+
+
 def final_weekly_drain_minutes(trigger: dict[str, Any]) -> float:
     try:
         value = float(trigger.get("finalWeeklyDrainMinutes", 180))
@@ -1231,7 +1238,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
         final_drain_minutes = final_weekly_drain_minutes(trigger)
         minimum_weekly_duration = int(trigger.get("weeklyWindowMinimumMinutes", 8640))
         max_minutes = max_cycle_minutes(trigger)
-        max_turns = int(trigger.get("maxTurnsPerCycle", 1))
+        max_turns = max_turns_per_cycle(trigger)
         safety_buffer = safety_buffer_minutes(trigger)
 
         _, windows = read_windows()
