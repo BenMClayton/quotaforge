@@ -390,7 +390,8 @@ class SensitivePathTests(unittest.TestCase):
 
     def test_blocks_sensitive_paths(self):
         for value in [
-            ".env", ".env.local", ".env/settings", ".envrc", ".envrc.local",
+            ".env", ".env.local", ".env-prod", ".env/settings",
+            ".envrc", ".envrc.local", ".envrc-dev",
             "nested/.envrc", "keys/private.pem", "keys/signing.p8",
             "auth.json", "secrets/token.txt", "credentials/profile.json",
             ".npmrc", "packages/client/.npmrc", ".netrc", "nested/.netrc",
