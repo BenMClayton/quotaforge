@@ -737,6 +737,8 @@ def load_continuation(data_dir: pathlib.Path, spec: RepoSpec) -> dict[str, Any] 
         raise QuotaForgeError(f"Continuation state is not valid UTF-8 for {spec.slug}.") from exc
     except json.JSONDecodeError as exc:
         raise QuotaForgeError(f"Invalid continuation state for {spec.slug}: {exc}") from exc
+    except OSError as exc:
+        raise QuotaForgeError(f"Cannot read continuation state for {spec.slug}: {exc}") from exc
     if not isinstance(value, dict) or value.get("repo") != spec.slug:
         raise QuotaForgeError(f"Invalid continuation state for {spec.slug}.")
     required = ("runId", "targetBranch", "workBranch", "baseCommit", "preflightCommit")

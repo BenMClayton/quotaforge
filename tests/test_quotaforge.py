@@ -1102,6 +1102,14 @@ class ContinuationTests(unittest.TestCase):
             with self.assertRaisesRegex(quotaforge.QuotaForgeError, "not valid UTF-8"):
                 quotaforge.load_continuation(data_dir, spec)
 
+    def test_unreadable_continuation_reports_a_quota_forge_error(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        with mock.patch.object(pathlib.Path, "read_text", side_effect=PermissionError("denied")):
+            with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Cannot read continuation"):
+                quotaforge.load_continuation(pathlib.Path("data"), spec)
+
     @staticmethod
     def git(repo, *args):
         return subprocess.run(
