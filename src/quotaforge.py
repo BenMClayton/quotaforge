@@ -116,6 +116,13 @@ def trigger_config(config: dict[str, Any]) -> dict[str, Any]:
     return trigger
 
 
+def push_enabled(config: dict[str, Any]) -> bool:
+    behavior = config.get("behavior", {})
+    if not isinstance(behavior, dict) or not isinstance(behavior.get("push", True), bool):
+        raise QuotaForgeError("Config behavior.push must be a boolean.")
+    return behavior.get("push", True)
+
+
 def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
     value = trigger.get("minimumIdleMinutes", 20)
     if isinstance(value, bool):
@@ -1012,7 +1019,7 @@ def publish_attempt(
         raise QuotaForgeError(f"Completed continuation history changed for {spec.slug}.")
     if git(repo, "status", "--porcelain"):
         raise QuotaForgeError(f"Completed continuation checkout is dirty for {spec.slug}.")
-    if config.get("behavior", {}).get("push", True):
+    if push_enabled(config):
         verify_push_remote(repo, spec)
         git(
             repo,
@@ -1209,6 +1216,7 @@ def acquire_lock(path: pathlib.Path):
 
 
 def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
+    push_enabled(config)
     auth = codex_auth_mode()
     codex_path, codex_version = codex_runtime_info()
     _, windows = read_windows()
@@ -1262,6 +1270,7 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
 
 def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
     config = load_config(config_path)
+    push_enabled(config)
     data_dir = config_path.parent
     logger = JsonLogger(data_dir / "logs" / "quotaforge.jsonl")
     try:

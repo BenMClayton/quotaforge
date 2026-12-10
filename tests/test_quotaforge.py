@@ -20,6 +20,15 @@ SPEC.loader.exec_module(quotaforge)
 
 
 class ConfigTests(unittest.TestCase):
+    def test_push_setting_requires_a_boolean(self):
+        for behavior in (None, [], {"push": "false"}, {"push": 0}):
+            with self.subTest(behavior=behavior):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "behavior.push"):
+                    quotaforge.push_enabled({"behavior": behavior})
+
+        self.assertTrue(quotaforge.push_enabled({}))
+        self.assertFalse(quotaforge.push_enabled({"behavior": {"push": False}}))
+
     def test_invalid_utf8_config_reports_a_quota_forge_error(self):
         with tempfile.TemporaryDirectory() as temporary:
             config_path = pathlib.Path(temporary) / "config.json"
