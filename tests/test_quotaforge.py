@@ -416,6 +416,23 @@ class WindowTests(unittest.TestCase):
             with self.assertRaisesRegex(quotaforge.QuotaForgeError, "invalid quota limits"):
                 quotaforge.read_windows()
 
+    def test_malformed_limit_or_bucket_is_not_hidden_by_valid_weekly_window(self):
+        weekly = {
+            "usedPercent": 10,
+            "resetsAt": 2_000_000_000,
+            "windowDurationMins": 10080,
+        }
+        for malformed, message in (
+            ({"other": []}, "invalid quota limits"),
+            ({"codex": {"primary": [], "secondary": weekly}}, "invalid quota window"),
+        ):
+            with self.subTest(malformed=malformed):
+                limits = {"codex": {"secondary": weekly}, **malformed}
+                payload = {"rateLimitsByLimitId": limits}
+                with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
+                    with self.assertRaisesRegex(quotaforge.QuotaForgeError, message):
+                        quotaforge.read_windows()
+
     def test_rejects_malformed_quota_window_timing(self):
         for field, invalid in (
             ("resetsAt", "not-a-timestamp"),

@@ -509,11 +509,13 @@ def read_windows() -> tuple[dict[str, Any], list[Window]]:
     windows: list[Window] = []
     for limit_id, limit in raw_limits.items():
         if not isinstance(limit, dict):
-            continue
+            raise QuotaForgeError("Codex returned invalid quota limits; failing closed.")
         for bucket in ("primary", "secondary"):
             value = limit.get(bucket)
-            if not isinstance(value, dict):
+            if value is None:
                 continue
+            if not isinstance(value, dict):
+                raise QuotaForgeError("Codex returned an invalid quota window; failing closed.")
             if value.get("usedPercent") is None or value.get("resetsAt") is None:
                 raise QuotaForgeError("Codex returned an incomplete quota window; failing closed.")
             if isinstance(value["usedPercent"], bool):
