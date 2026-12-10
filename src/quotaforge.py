@@ -427,6 +427,15 @@ def app_server_request(
         creationflags=hidden_process_flags(),
     )
     assert proc.stdin and proc.stdout
+    stderr_tail = [""]
+
+    def drain_stderr() -> None:
+        if proc.stderr:
+            for chunk in iter(lambda: proc.stderr.read(4096), ""):
+                stderr_tail[0] = (stderr_tail[0] + chunk)[-2000:]
+
+    stderr_thread = threading.Thread(target=drain_stderr, daemon=True)
+    stderr_thread.start()
     messages = [
         {
             "method": "initialize",
@@ -483,7 +492,8 @@ def app_server_request(
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
-    stderr = proc.stderr.read()[-2000:] if proc.stderr else ""
+        stderr_thread.join(timeout=1)
+    stderr = stderr_tail[0]
     if stream_closed:
         raise QuotaForgeError(f"Codex app-server exited without a response. {stderr}")
     raise QuotaForgeError(f"Timed out reading Codex app-server. {stderr}")

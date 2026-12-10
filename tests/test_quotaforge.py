@@ -865,10 +865,30 @@ class BackgroundProcessTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 5)
         self.assertIsNotNone(processes[0].poll())
 
+    def test_app_server_request_drains_stderr_before_response(self):
+        real_popen = subprocess.Popen
+        server = (
+            "import json, sys\n"
+            "for _ in range(3): sys.stdin.readline()\n"
+            "sys.stderr.write('x' * 1048576)\n"
+            "sys.stderr.flush()\n"
+            "print(json.dumps({'id': 2, 'result': {'ok': True}}), flush=True)\n"
+        )
+
+        def noisy_server(_args, **kwargs):
+            return real_popen([sys.executable, "-c", server], **kwargs)
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(quotaforge.subprocess, "Popen", side_effect=noisy_server):
+                result = quotaforge.app_server_request("account/rateLimits/read", timeout=5)
+
+        self.assertEqual(result, {"ok": True})
+
     def test_app_server_request_rejects_non_object_response(self):
         process = mock.Mock()
         process.stdin = io.StringIO()
         process.stdout = io.StringIO("[]\n")
+        process.stderr = io.StringIO()
         process.poll.return_value = 0
 
         with mock.patch.object(quotaforge, "command_path", return_value="codex"):
