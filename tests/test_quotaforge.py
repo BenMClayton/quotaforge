@@ -49,6 +49,14 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(quotaforge.QuotaForgeError, "not valid UTF-8"):
                 quotaforge.load_config(config_path)
 
+    def test_unreadable_config_reports_a_quota_forge_error(self):
+        config_path = pathlib.Path("config.json")
+        with mock.patch.object(
+            pathlib.Path, "read_text", side_effect=PermissionError("denied")
+        ):
+            with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Cannot read config"):
+                quotaforge.load_config(config_path)
+
     def test_invalid_minimum_idle_does_not_disable_idle_guard(self):
         for value in (-1, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):

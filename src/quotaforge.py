@@ -104,6 +104,8 @@ def load_config(path: pathlib.Path) -> dict[str, Any]:
         raise QuotaForgeError(f"Config is not valid UTF-8: {path}") from exc
     except json.JSONDecodeError as exc:
         raise QuotaForgeError(f"Invalid JSON in {path}: {exc}") from exc
+    except OSError as exc:
+        raise QuotaForgeError(f"Cannot read config: {path}: {exc}") from exc
     if not isinstance(config, dict):
         raise QuotaForgeError("Config root must be an object.")
     return config
