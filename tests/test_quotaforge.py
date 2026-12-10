@@ -340,6 +340,17 @@ class BranchConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Unsafe branch name"):
             quotaforge.enabled_repos(config)
 
+    def test_rejects_empty_or_non_string_branch(self):
+        for branch in ("", False, True, 0, 1, []):
+            with self.subTest(branch=branch):
+                config = {
+                    "whitelist": [
+                        {"url": "https://github.com/Owner/repo", "enabled": True, "branch": branch}
+                    ]
+                }
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Unsafe branch name"):
+                    quotaforge.enabled_repos(config)
+
     def test_rejects_branch_name_that_git_refuses(self):
         for branch in ("feature..bad", "feature.lock", "feature/"):
             with self.subTest(branch=branch):
