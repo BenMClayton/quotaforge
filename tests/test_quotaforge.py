@@ -359,6 +359,20 @@ class BranchConfigTests(unittest.TestCase):
         config = {"whitelist": [{"url": "https://github.com/Owner/repo", "enabled": True}]}
         self.assertEqual(len(quotaforge.enabled_repos(config)), 1)
 
+    def test_rejects_duplicate_enabled_repository_even_with_another_branch(self):
+        config = {
+            "whitelist": [
+                {"url": "https://github.com/Owner/repo", "enabled": True},
+                {
+                    "url": "https://github.com/owner/REPO.git",
+                    "enabled": True,
+                    "branch": "feature/fix",
+                },
+            ]
+        }
+        with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Duplicate enabled repository"):
+            quotaforge.enabled_repos(config)
+
     def test_rejects_branch_that_git_would_parse_as_an_option(self):
         config = {
             "whitelist": [

@@ -287,6 +287,7 @@ def normalize_github_url(raw: str) -> RepoSpec:
 
 def enabled_repos(config: dict[str, Any]) -> list[RepoSpec]:
     results: list[RepoSpec] = []
+    seen_urls: set[str] = set()
     entries = config.get("whitelist", [])
     if not isinstance(entries, list):
         raise QuotaForgeError("Config whitelist must be a list.")
@@ -294,6 +295,9 @@ def enabled_repos(config: dict[str, Any]) -> list[RepoSpec]:
         if not isinstance(entry, dict) or entry.get("enabled") is not True:
             continue
         spec = normalize_github_url(str(entry.get("url", "")))
+        if spec.url.lower() in seen_urls:
+            raise QuotaForgeError(f"Duplicate enabled repository in allowlist: {spec.slug}")
+        seen_urls.add(spec.url.lower())
         branch = entry.get("branch")
         if branch is not None and (
             not isinstance(branch, str)
