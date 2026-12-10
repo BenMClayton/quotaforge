@@ -259,9 +259,9 @@ def weekly_window_minimum_minutes(trigger: dict[str, Any]) -> int:
 
 
 def normalize_github_url(raw: str) -> RepoSpec:
-    # urlsplit silently removes embedded tabs and newlines, which would make
+    # urlsplit silently removes some control characters, which would make
     # malformed allowlist entries appear to be exact GitHub URLs.
-    if any(char in raw for char in "\t\r\n"):
+    if any(ord(char) < 32 or ord(char) == 127 for char in raw):
         raise QuotaForgeError("Invalid GitHub URL.")
     try:
         parsed = urllib.parse.urlsplit(raw.strip())
