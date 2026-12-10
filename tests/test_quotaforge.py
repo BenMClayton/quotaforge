@@ -131,6 +131,24 @@ class ConfigTests(unittest.TestCase):
         )
 
 
+class QuotaWindowTests(unittest.TestCase):
+    def test_rejects_nonpositive_reset_timestamp(self):
+        for resets_at in (0, -1):
+            with self.subTest(resets_at=resets_at):
+                payload = {
+                    "rateLimits": {
+                        "secondary": {
+                            "usedPercent": 10,
+                            "resetsAt": resets_at,
+                            "windowDurationMins": 10080,
+                        }
+                    }
+                }
+                with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
+                    with self.assertRaisesRegex(quotaforge.QuotaForgeError, "invalid quota window timing"):
+                        quotaforge.read_windows()
+
+
 class CliTests(unittest.TestCase):
     def test_status_reports_malformed_trigger_section(self):
         window = quotaforge.Window("codex:secondary", 10, 2_000_000_000, 10080)
