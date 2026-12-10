@@ -1220,6 +1220,10 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
             f"resets {reset.isoformat(timespec='seconds')} ({window.minutes_remaining():.1f} min)"
         )
     trigger = trigger_config(config)
+    minimum_idle_minutes(trigger)
+    safety_buffer_minutes(trigger)
+    max_cycle_minutes(trigger)
+    max_turns_per_cycle(trigger)
     plan = build_pacing_plan(
         windows,
         minutes_before_short_reset=minutes_before_reset(trigger),

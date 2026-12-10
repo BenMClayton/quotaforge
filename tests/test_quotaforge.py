@@ -203,6 +203,10 @@ class CliTests(unittest.TestCase):
                 ("minimumRemainingPercent", 101),
                 ("bootstrapAllowancePercent", "NaN"),
                 ("finalWeeklyDrainMinutes", -1),
+                ("minimumIdleMinutes", -1),
+                ("safetyBufferMinutes", -1),
+                ("maxCycleMinutes", 0),
+                ("maxTurnsPerCycle", 0),
             ):
                 with self.subTest(key=key):
                     with self.assertRaisesRegex(quotaforge.QuotaForgeError, key):
