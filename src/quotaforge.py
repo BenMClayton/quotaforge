@@ -140,8 +140,11 @@ def minutes_before_reset(trigger: dict[str, Any]) -> float:
 
 
 def safety_buffer_minutes(trigger: dict[str, Any]) -> float:
+    value = trigger.get("safetyBufferMinutes", 3)
+    if isinstance(value, bool):
+        raise QuotaForgeError("safetyBufferMinutes must be a finite, non-negative number.")
     try:
-        value = float(trigger.get("safetyBufferMinutes", 3))
+        value = float(value)
     except (TypeError, ValueError) as exc:
         raise QuotaForgeError("safetyBufferMinutes must be a finite, non-negative number.") from exc
     if not math.isfinite(value) or value < 0:

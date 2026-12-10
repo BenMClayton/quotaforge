@@ -47,7 +47,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.minutes_before_reset({"minutesBeforeReset": 0}), 0)
 
     def test_invalid_safety_buffer_cannot_extend_cycle_past_reset(self):
-        for value in (-1, "NaN", "Infinity", "invalid", None):
+        for value in (-1, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "safetyBufferMinutes"):
                     quotaforge.safety_buffer_minutes({"safetyBufferMinutes": value})
