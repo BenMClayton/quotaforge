@@ -490,6 +490,8 @@ def app_server_request(
                 continue
             if not isinstance(payload, dict):
                 raise QuotaForgeError("Codex app-server returned a non-object response.")
+            if payload.get("id") == 1 and "error" in payload:
+                raise QuotaForgeError(f"Codex app-server initialization failed: {payload['error']}")
             if payload.get("id") == 2:
                 if "error" in payload:
                     raise QuotaForgeError(f"Codex app-server error: {payload['error']}")

@@ -1008,6 +1008,20 @@ class BackgroundProcessTests(unittest.TestCase):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "non-object response"):
                     quotaforge.app_server_request("account/rateLimits/read")
 
+    def test_app_server_request_reports_initialization_error(self):
+        process = mock.Mock()
+        process.stdin = io.StringIO()
+        process.stdout = io.StringIO('{"id": 1, "error": {"message": "unsupported client"}}\n')
+        process.stderr = io.StringIO()
+        process.poll.return_value = 0
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(quotaforge.subprocess, "Popen", return_value=process):
+                with self.assertRaisesRegex(
+                    quotaforge.QuotaForgeError, "initialization failed.*unsupported client"
+                ):
+                    quotaforge.app_server_request("account/rateLimits/read", timeout=0.1)
+
     def test_app_server_exit_without_response_is_not_reported_as_timeout(self):
         process = mock.Mock()
         process.stdin = io.StringIO()
