@@ -1191,6 +1191,15 @@ def improve_once(
     if unsafe:
         abandon_attempt(repo, data_dir, spec, continuation)
         raise QuotaForgeError(f"Blocked suspicious sensitive paths: {', '.join(unsafe)}")
+    if not staged_paths:
+        abandon_attempt(repo, data_dir, spec, continuation)
+        logger.write(
+            "no_change",
+            repo=spec.slug,
+            runId=continuation["runId"],
+            summary=result.get("summary", ""),
+        )
+        return {**result, "repo": spec.slug, "runId": continuation["runId"], "noChange": True}
     paths = staged_paths
     title = str(result.get("title") or "autonomous improvement").strip().splitlines()[0][:72]
     git(repo, "commit", "-m", f"fix(quotaforge): {title}")
