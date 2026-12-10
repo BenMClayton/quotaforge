@@ -501,8 +501,8 @@ def app_server_request(
 
 def read_windows() -> tuple[dict[str, Any], list[Window]]:
     payload = app_server_request("account/rateLimits/read")
-    raw_limits = payload.get("rateLimitsByLimitId") or {}
-    if not raw_limits and payload.get("rateLimits"):
+    raw_limits = payload.get("rateLimitsByLimitId")
+    if (raw_limits is None or raw_limits == {}) and payload.get("rateLimits"):
         raw_limits = {"codex": payload["rateLimits"]}
     if not isinstance(raw_limits, dict):
         raise QuotaForgeError("Codex returned invalid quota limits; failing closed.")
