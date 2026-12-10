@@ -59,7 +59,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.minimum_idle_minutes({"minimumIdleMinutes": 0}), 0)
 
     def test_invalid_reset_threshold_cannot_open_short_window_early(self):
-        for value in (-1, "NaN", "Infinity", "invalid", None):
+        for value in (-1, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "minutesBeforeReset"):
                     quotaforge.minutes_before_reset({"minutesBeforeReset": value})
@@ -86,7 +86,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.pacing_headroom_percent({"pacingHeadroomPercent": 0}), 0)
 
     def test_invalid_bootstrap_allowance_cannot_raise_weekly_cap(self):
-        for value in (-1, 101, "NaN", "Infinity", "invalid", None):
+        for value in (-1, 101, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "bootstrapAllowancePercent"):
                     quotaforge.bootstrap_allowance_percent({"bootstrapAllowancePercent": value})
@@ -104,7 +104,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.minimum_remaining_percent({"minimumRemainingPercent": 0}), 0)
 
     def test_invalid_target_usage_cannot_raise_quota_cap(self):
-        for value in (-1, 101, "NaN", "Infinity", "invalid", None):
+        for value in (-1, 101, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "targetUsedPercent"):
                     quotaforge.target_used_percent({"targetUsedPercent": value})
@@ -113,7 +113,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.target_used_percent({"targetUsedPercent": 100}), 100)
 
     def test_invalid_max_cycle_minutes_cannot_disable_deadline(self):
-        for value in (-1, 0, "NaN", "Infinity", "invalid", None):
+        for value in (-1, 0, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "maxCycleMinutes"):
                     quotaforge.max_cycle_minutes({"maxCycleMinutes": value})
@@ -131,7 +131,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.max_turns_per_cycle({"maxTurnsPerCycle": 2}), 2)
 
     def test_invalid_final_drain_cannot_open_weekly_cap_early(self):
-        for value in (-1, "NaN", "Infinity", "invalid", None):
+        for value in (-1, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "finalWeeklyDrainMinutes"):
                     quotaforge.final_weekly_drain_minutes({"finalWeeklyDrainMinutes": value})

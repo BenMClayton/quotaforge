@@ -144,6 +144,8 @@ def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
 
 
 def minutes_before_reset(trigger: dict[str, Any]) -> float:
+    if isinstance(trigger.get("minutesBeforeReset", 30), bool):
+        raise QuotaForgeError("minutesBeforeReset must be a finite, non-negative number.")
     try:
         value = float(trigger.get("minutesBeforeReset", 30))
     except (TypeError, ValueError) as exc:
@@ -180,6 +182,8 @@ def pacing_headroom_percent(trigger: dict[str, Any]) -> float:
 
 
 def bootstrap_allowance_percent(trigger: dict[str, Any]) -> float:
+    if isinstance(trigger.get("bootstrapAllowancePercent", 3), bool):
+        raise QuotaForgeError("bootstrapAllowancePercent must be between 0 and 100.")
     try:
         value = float(trigger.get("bootstrapAllowancePercent", 3))
     except (TypeError, ValueError) as exc:
@@ -203,6 +207,8 @@ def minimum_remaining_percent(trigger: dict[str, Any]) -> float:
 
 
 def target_used_percent(trigger: dict[str, Any]) -> float:
+    if isinstance(trigger.get("targetUsedPercent", 99), bool):
+        raise QuotaForgeError("targetUsedPercent must be between 0 and 100.")
     try:
         value = float(trigger.get("targetUsedPercent", 99))
     except (TypeError, ValueError) as exc:
@@ -213,6 +219,8 @@ def target_used_percent(trigger: dict[str, Any]) -> float:
 
 
 def max_cycle_minutes(trigger: dict[str, Any]) -> float:
+    if isinstance(trigger.get("maxCycleMinutes", 25), bool):
+        raise QuotaForgeError("maxCycleMinutes must be a finite, positive number.")
     try:
         value = float(trigger.get("maxCycleMinutes", 25))
     except (TypeError, ValueError) as exc:
@@ -230,6 +238,8 @@ def max_turns_per_cycle(trigger: dict[str, Any]) -> int:
 
 
 def final_weekly_drain_minutes(trigger: dict[str, Any]) -> float:
+    if isinstance(trigger.get("finalWeeklyDrainMinutes", 180), bool):
+        raise QuotaForgeError("finalWeeklyDrainMinutes must be a finite, non-negative number.")
     try:
         value = float(trigger.get("finalWeeklyDrainMinutes", 180))
     except (TypeError, ValueError) as exc:
