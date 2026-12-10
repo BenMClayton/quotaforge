@@ -117,8 +117,11 @@ def trigger_config(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
+    value = trigger.get("minimumIdleMinutes", 20)
+    if isinstance(value, bool):
+        raise QuotaForgeError("minimumIdleMinutes must be a finite, non-negative number.")
     try:
-        value = float(trigger.get("minimumIdleMinutes", 20))
+        value = float(value)
     except (TypeError, ValueError) as exc:
         raise QuotaForgeError("minimumIdleMinutes must be a finite, non-negative number.") from exc
     if not math.isfinite(value) or value < 0:

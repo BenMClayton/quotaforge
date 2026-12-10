@@ -29,7 +29,7 @@ class ConfigTests(unittest.TestCase):
                 quotaforge.load_config(config_path)
 
     def test_invalid_minimum_idle_does_not_disable_idle_guard(self):
-        for value in (-1, "NaN", "Infinity", "invalid", None):
+        for value in (-1, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "minimumIdleMinutes"):
                     quotaforge.minimum_idle_minutes({"minimumIdleMinutes": value})
