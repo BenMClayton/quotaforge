@@ -284,6 +284,16 @@ class StateTests(unittest.TestCase):
 
 
 class UrlTests(unittest.TestCase):
+    def test_rejects_surrounding_whitespace_in_allowlist_url(self):
+        for raw in (
+            " https://github.com/Owner/repo",
+            "https://github.com/Owner/repo ",
+            "\u00a0https://github.com/Owner/repo",
+        ):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(quotaforge.QuotaForgeError, "Invalid GitHub URL"):
+                    quotaforge.normalize_github_url(raw)
+
     def test_normalizes_exact_github_url(self):
         value = quotaforge.normalize_github_url("https://github.com/Owner/repo")
         self.assertEqual(value.url, "https://github.com/Owner/repo.git")
