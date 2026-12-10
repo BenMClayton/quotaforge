@@ -338,6 +338,15 @@ class UrlTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
                 quotaforge.normalize_github_url(value)
 
+    def test_rejects_embedded_url_control_characters(self):
+        for value in (
+            "https://github.com/own\ter/repo",
+            "https://github.com/owner/re\npo",
+            "https://github.com/owner/re\rpo",
+        ):
+            with self.subTest(value=value), self.assertRaises(quotaforge.QuotaForgeError):
+                quotaforge.normalize_github_url(value)
+
     def test_rejects_dot_path_components(self):
         for value in [
             "https://github.com/./repo",
