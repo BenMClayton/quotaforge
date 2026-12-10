@@ -1455,9 +1455,10 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
                     reason=exc.reason,
                     sessionId=exc.session_id,
                 )
-                state["nextRepoIndex"] = selected_index
-                state["lastRunAt"] = utc_now()
-                save_state(state_path, state)
+                if not dry_run:
+                    state["nextRepoIndex"] = selected_index
+                    state["lastRunAt"] = utc_now()
+                    save_state(state_path, state)
                 break
             except QuotaForgeError as exc:
                 logger.write("repo_failed", repo=spec.slug, error=str(exc))
@@ -1469,8 +1470,9 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
                 )
             else:
                 state["nextRepoIndex"] = (selected_index + 1) % len(repos)
-            state["lastRunAt"] = utc_now()
-            save_state(state_path, state)
+            if not dry_run:
+                state["lastRunAt"] = utc_now()
+                save_state(state_path, state)
             if dry_run:
                 break
 
