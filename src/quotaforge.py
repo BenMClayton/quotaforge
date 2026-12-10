@@ -123,6 +123,13 @@ def push_enabled(config: dict[str, Any]) -> bool:
     return behavior.get("push", True)
 
 
+def notifications_config(config: dict[str, Any]) -> dict[str, Any]:
+    notifications = config.get("notifications", {})
+    if not isinstance(notifications, dict):
+        raise QuotaForgeError("Config notifications must be an object.")
+    return notifications
+
+
 def minimum_idle_minutes(trigger: dict[str, Any]) -> float:
     value = trigger.get("minimumIdleMinutes", 20)
     if isinstance(value, bool):
@@ -627,7 +634,7 @@ class JsonLogger:
 
 
 def notify(config: dict[str, Any], title: str, message: str, logger: JsonLogger) -> None:
-    notifications = config.get("notifications", {})
+    notifications = notifications_config(config)
     if notifications.get("windowsBalloon", True) and os.name == "nt":
         try:
             safe_title = title[:63].replace("'", "''")
@@ -1217,6 +1224,7 @@ def acquire_lock(path: pathlib.Path):
 
 def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
     push_enabled(config)
+    notifications_config(config)
     auth = codex_auth_mode()
     codex_path, codex_version = codex_runtime_info()
     _, windows = read_windows()
@@ -1271,6 +1279,7 @@ def status(config_path: pathlib.Path, config: dict[str, Any]) -> int:
 def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
     config = load_config(config_path)
     push_enabled(config)
+    notifications_config(config)
     data_dir = config_path.parent
     logger = JsonLogger(data_dir / "logs" / "quotaforge.jsonl")
     try:

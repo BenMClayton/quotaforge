@@ -20,6 +20,18 @@ SPEC.loader.exec_module(quotaforge)
 
 
 class ConfigTests(unittest.TestCase):
+    def test_malformed_notifications_fail_before_cycle_work(self):
+        for notifications in (None, [], "disabled"):
+            with self.subTest(notifications=notifications):
+                config = {"notifications": notifications}
+                with mock.patch.object(quotaforge, "load_config", return_value=config):
+                    with mock.patch.object(quotaforge, "JsonLogger") as logger:
+                        with self.assertRaisesRegex(
+                            quotaforge.QuotaForgeError, "notifications must be an object"
+                        ):
+                            quotaforge.cycle(pathlib.Path("config.json"), False, False)
+                logger.assert_not_called()
+
     def test_push_setting_requires_a_boolean(self):
         for behavior in (None, [], {"push": "false"}, {"push": 0}):
             with self.subTest(behavior=behavior):
