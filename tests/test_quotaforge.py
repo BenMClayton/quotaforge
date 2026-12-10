@@ -842,6 +842,20 @@ class BackgroundProcessTests(unittest.TestCase):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "non-object response"):
                     quotaforge.app_server_request("account/rateLimits/read")
 
+    def test_app_server_exit_without_response_is_not_reported_as_timeout(self):
+        process = mock.Mock()
+        process.stdin = io.StringIO()
+        process.stdout = io.StringIO("")
+        process.stderr = io.StringIO("startup failed")
+        process.poll.return_value = 1
+
+        with mock.patch.object(quotaforge, "command_path", return_value="codex"):
+            with mock.patch.object(quotaforge.subprocess, "Popen", return_value=process):
+                with self.assertRaisesRegex(
+                    quotaforge.QuotaForgeError, "exited without a response.*startup failed"
+                ):
+                    quotaforge.app_server_request("account/rateLimits/read")
+
     def test_child_processes_use_no_console_flag_on_windows(self):
         expected = (
             getattr(quotaforge.subprocess, "CREATE_NO_WINDOW", 0)

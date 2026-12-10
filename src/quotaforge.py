@@ -416,6 +416,7 @@ def app_server_request(
 
         threading.Thread(target=read_responses, daemon=True).start()
         deadline = time.monotonic() + timeout
+        stream_closed = False
         while True:
             if time.monotonic() >= deadline:
                 break
@@ -424,6 +425,7 @@ def app_server_request(
             except queue.Empty:
                 break
             if line is None:
+                stream_closed = True
                 break
             try:
                 payload = json.loads(line)
@@ -447,6 +449,8 @@ def app_server_request(
                 proc.kill()
                 proc.wait()
     stderr = proc.stderr.read()[-2000:] if proc.stderr else ""
+    if stream_closed:
+        raise QuotaForgeError(f"Codex app-server exited without a response. {stderr}")
     raise QuotaForgeError(f"Timed out reading Codex app-server. {stderr}")
 
 
