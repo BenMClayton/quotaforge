@@ -153,8 +153,11 @@ def safety_buffer_minutes(trigger: dict[str, Any]) -> float:
 
 
 def pacing_headroom_percent(trigger: dict[str, Any]) -> float:
+    value = trigger.get("pacingHeadroomPercent", 5)
+    if isinstance(value, bool):
+        raise QuotaForgeError("pacingHeadroomPercent must be a finite, non-negative number.")
     try:
-        value = float(trigger.get("pacingHeadroomPercent", 5))
+        value = float(value)
     except (TypeError, ValueError) as exc:
         raise QuotaForgeError("pacingHeadroomPercent must be a finite, non-negative number.") from exc
     if not math.isfinite(value) or value < 0:

@@ -56,7 +56,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.safety_buffer_minutes({"safetyBufferMinutes": 0}), 0)
 
     def test_invalid_pacing_headroom_cannot_raise_weekly_cap(self):
-        for value in (-1, "NaN", "Infinity", "invalid", None):
+        for value in (-1, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "pacingHeadroomPercent"):
                     quotaforge.pacing_headroom_percent({"pacingHeadroomPercent": value})
