@@ -1342,7 +1342,7 @@ def cycle(config_path: pathlib.Path, force: bool, dry_run: bool) -> int:
             )
             if (
                 current_plan.weekly.resets_at != plan.weekly.resets_at
-                or not current_plan.budget_available
+                or (not current_plan.budget_available and not (force and dry_run))
             ):
                 logger.write(
                     "pacing_cap_reached",

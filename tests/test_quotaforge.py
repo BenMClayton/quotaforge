@@ -150,6 +150,31 @@ class QuotaWindowTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_forced_dry_run_selects_repo_when_weekly_budget_is_exhausted(self):
+        repo = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        weekly = quotaforge.Window("codex:secondary", 99, int(time.time()) + 3600, 10080)
+        plan = quotaforge.PacingPlan(
+            weekly, None, 50, 45, False, False, False, "Weekly pacing cap reached."
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            config_path = pathlib.Path(temporary) / "config.json"
+            with (
+                mock.patch.object(quotaforge, "load_config", return_value={}),
+                mock.patch.object(quotaforge, "enabled_repos", return_value=[repo]),
+                mock.patch.object(quotaforge, "codex_auth_mode", return_value="ChatGPT"),
+                mock.patch.object(quotaforge, "codex_runtime_info", return_value=("codex", "1.0")),
+                mock.patch.object(quotaforge, "read_windows", return_value=({}, [weekly])),
+                mock.patch.object(quotaforge, "build_pacing_plan", return_value=plan),
+                mock.patch.object(quotaforge, "improve_once", return_value={"dryRun": True}) as improve,
+            ):
+                self.assertEqual(quotaforge.cycle(config_path, force=True, dry_run=True), 0)
+
+        improve.assert_called_once()
+        self.assertEqual(improve.call_args.args[1], repo)
+        self.assertTrue(improve.call_args.args[-1])
+
     def test_status_reports_malformed_trigger_section(self):
         window = quotaforge.Window("codex:secondary", 10, 2_000_000_000, 10080)
         with (
