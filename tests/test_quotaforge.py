@@ -404,6 +404,7 @@ class WindowTests(unittest.TestCase):
             ("resetsAt", "not-a-timestamp"),
             ("resetsAt", float("inf")),
             ("resetsAt", 2_000_000_000.5),
+            ("resetsAt", 10**20),
             ("resetsAt", True),
             ("windowDurationMins", "not-a-duration"),
             ("windowDurationMins", 300.5),

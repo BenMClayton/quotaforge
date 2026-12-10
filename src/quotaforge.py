@@ -539,6 +539,10 @@ def read_windows() -> tuple[dict[str, Any], list[Window]]:
                 raise QuotaForgeError("Codex returned invalid quota window timing.") from exc
             if resets_at <= 0 or duration_minutes <= 0:
                 raise QuotaForgeError("Codex returned invalid quota window timing.")
+            try:
+                dt.datetime.fromtimestamp(resets_at, dt.timezone.utc)
+            except (OverflowError, OSError, ValueError) as exc:
+                raise QuotaForgeError("Codex returned invalid quota window timing.") from exc
             windows.append(
                 Window(
                     f"{limit_id}:{bucket}",
