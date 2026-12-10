@@ -548,6 +548,18 @@ class WindowTests(unittest.TestCase):
 
 
 class SensitivePathTests(unittest.TestCase):
+    def test_staging_rejects_files_changed_after_git_add(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = pathlib.Path(temporary)
+            subprocess.run(["git", "init", str(repo)], check=True, capture_output=True)
+            path = repo / "fix.py"
+            path.write_text("first\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "--all"], check=True, capture_output=True)
+            path.write_text("second\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(quotaforge.QuotaForgeError, "changed while staging"):
+                quotaforge.changed_paths(repo, require_staged=True)
+
     def test_unstaged_sensitive_path_keeps_porcelain_status_prefix(self):
         status = subprocess.CompletedProcess([], 0, " M .env\0", "")
         with mock.patch.object(quotaforge, "command_path", return_value="git"):

@@ -999,7 +999,7 @@ def run_codex_improvement(
         return result, discovered_session
 
 
-def changed_paths(repo: pathlib.Path) -> list[str]:
+def changed_paths(repo: pathlib.Path, *, require_staged: bool = False) -> list[str]:
     # List files inside untracked directories so the sensitive-path check sees
     # files such as new-folder/.env before `git add --all` stages them.
     # In -z output, renames and copies have a second, unprefixed source path.
@@ -1011,6 +1011,8 @@ def changed_paths(repo: pathlib.Path) -> list[str]:
     index = 0
     while index < len(records) and records[index]:
         record = records[index]
+        if require_staged and (record[1] != " " or record[:2] == "??"):
+            raise QuotaForgeError("Managed checkout changed while staging; refusing to commit.")
         paths.append(record[3:].replace("\\", "/"))
         if "R" in record[:2] or "C" in record[:2]:
             index += 1
@@ -1182,7 +1184,7 @@ def improve_once(
     git(repo, "add", "--all")
     # Recheck after staging in case files appeared between the first scan and
     # `git add --all`. The commit must use the paths we actually staged.
-    staged_paths = changed_paths(repo)
+    staged_paths = changed_paths(repo, require_staged=True)
     unsafe = [path for path in staged_paths if SENSITIVE_NAMES.search(path)]
     if unsafe:
         abandon_attempt(repo, data_dir, spec, continuation)
