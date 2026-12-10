@@ -36,7 +36,7 @@ SESSION_ID_RE = re.compile(
     re.IGNORECASE,
 )
 SENSITIVE_NAMES = re.compile(
-    r"(^|/)(\.env(rc)?($|[./_-])|\.(aws|ssh)($|/)|\.(npmrc|netrc|pypirc|git-credentials)$|credentials?($|[./_-])|secrets?($|[./_-])|auth\.json$|id_(rsa|dsa|ecdsa|ed25519)$)|\.(pem|pfx|p12|p8|key)$",
+    r"(^|/)(\.env(rc)?($|[./_-])|[^/]+\.env($|[._-])|\.(aws|ssh)($|/)|\.(npmrc|netrc|pypirc|git-credentials)$|credentials?($|[./_-])|secrets?($|[./_-])|auth\.json$|id_(rsa|dsa|ecdsa|ed25519)$)|\.(pem|pfx|p12|p8|key)$",
     re.IGNORECASE,
 )
 

@@ -608,6 +608,7 @@ class SensitivePathTests(unittest.TestCase):
         for value in [
             ".env", ".env.local", ".env-prod", ".env_test", ".env/settings",
             ".envrc", ".envrc.local", ".envrc-dev", ".envrc_test",
+            "production.env", "services/api.env.local", "staging.env-prod",
             "nested/.envrc", "keys/private.pem", "keys/signing.p8",
             "auth.json", "secrets/token.txt", "credentials/profile.json",
             "secret_key.txt", "nested/secrets-prod.json", "credentials_prod.json",
