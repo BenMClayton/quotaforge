@@ -74,7 +74,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(quotaforge.bootstrap_allowance_percent({"bootstrapAllowancePercent": 0}), 0)
 
     def test_invalid_minimum_remaining_cannot_bypass_quota_guard(self):
-        for value in (-1, 101, "NaN", "Infinity", "invalid", None):
+        for value in (-1, 101, "NaN", "Infinity", "invalid", None, False, True):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(quotaforge.QuotaForgeError, "minimumRemainingPercent"):
                     quotaforge.minimum_remaining_percent({"minimumRemainingPercent": value})

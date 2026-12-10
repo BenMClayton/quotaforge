@@ -173,8 +173,11 @@ def bootstrap_allowance_percent(trigger: dict[str, Any]) -> float:
 
 
 def minimum_remaining_percent(trigger: dict[str, Any]) -> float:
+    value = trigger.get("minimumRemainingPercent", 1)
+    if isinstance(value, bool):
+        raise QuotaForgeError("minimumRemainingPercent must be between 0 and 100.")
     try:
-        value = float(trigger.get("minimumRemainingPercent", 1))
+        value = float(value)
     except (TypeError, ValueError) as exc:
         raise QuotaForgeError("minimumRemainingPercent must be between 0 and 100.") from exc
     if not math.isfinite(value) or not 0 <= value <= 100:
