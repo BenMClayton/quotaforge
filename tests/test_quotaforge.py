@@ -974,6 +974,22 @@ class BackgroundProcessTests(unittest.TestCase):
 
 
 class ContinuationTests(unittest.TestCase):
+    def test_ready_continuation_rejects_non_string_commit(self):
+        spec = quotaforge.RepoSpec(
+            "https://github.com/Owner/repo.git", "Owner", "repo", None
+        )
+        continuation = {"result": {"commit": ["saved-commit"]}}
+
+        with mock.patch.object(quotaforge, "git") as git_mock:
+            with self.assertRaisesRegex(
+                quotaforge.QuotaForgeError, "Completed continuation state is invalid"
+            ):
+                quotaforge.publish_attempt(
+                    pathlib.Path("repo"), pathlib.Path("data"), spec, {}, continuation
+                )
+
+        git_mock.assert_not_called()
+
     def test_invalid_utf8_continuation_reports_a_quota_forge_error(self):
         spec = quotaforge.RepoSpec(
             "https://github.com/Owner/repo.git", "Owner", "repo", None
