@@ -393,6 +393,23 @@ class BranchConfigTests(unittest.TestCase):
 
 
 class WindowTests(unittest.TestCase):
+    def test_incomplete_window_is_not_hidden_by_valid_weekly_window(self):
+        weekly = {
+            "usedPercent": 10,
+            "resetsAt": 2_000_000_000,
+            "windowDurationMins": 10080,
+        }
+        for incomplete in ({"resetsAt": 2_000_000_000}, {"usedPercent": 10}):
+            with self.subTest(incomplete=incomplete):
+                payload = {
+                    "rateLimitsByLimitId": {
+                        "codex": {"primary": incomplete, "secondary": weekly}
+                    }
+                }
+                with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
+                    with self.assertRaisesRegex(quotaforge.QuotaForgeError, "incomplete quota window"):
+                        quotaforge.read_windows()
+
     def test_rejects_non_object_quota_limits(self):
         payload = {"rateLimitsByLimitId": ["unexpected"]}
         with mock.patch.object(quotaforge, "app_server_request", return_value=payload):
