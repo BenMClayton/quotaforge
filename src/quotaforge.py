@@ -448,9 +448,12 @@ def app_server_request(
         {"method": method, "id": 2, "params": params or {}},
     ]
     try:
-        for message in messages:
-            proc.stdin.write(json.dumps(message, separators=(",", ":")) + "\n")
-            proc.stdin.flush()
+        try:
+            for message in messages:
+                proc.stdin.write(json.dumps(message, separators=(",", ":")) + "\n")
+                proc.stdin.flush()
+        except BrokenPipeError as exc:
+            raise QuotaForgeError("Codex app-server closed its input before responding.") from exc
         responses: queue.Queue[str | None] = queue.Queue()
 
         def read_responses() -> None:
