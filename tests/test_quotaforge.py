@@ -541,6 +541,8 @@ class SensitivePathTests(unittest.TestCase):
             ".envrc", ".envrc.local", ".envrc-dev", ".envrc_test",
             "nested/.envrc", "keys/private.pem", "keys/signing.p8",
             "auth.json", "secrets/token.txt", "credentials/profile.json",
+            "secret_key.txt", "nested/secrets-prod.json", "credentials_prod.json",
+            "nested/credential-backup.json",
             ".npmrc", "packages/client/.npmrc", ".netrc", "nested/.netrc",
             ".pypirc", "nested/.pypirc",
             ".git-credentials", "nested/.git-credentials",
